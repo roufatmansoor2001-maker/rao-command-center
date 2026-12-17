@@ -1,1 +1,149 @@
 
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d18">
+<title>Wayne Command Center</title>
+<style>
+:root{--bg:#090d18;--panel:#111a2b;--panel2:#172238;--gold:#d8ad58;--text:#edf2fa;--muted:#91a0b7;--line:#26344b;--green:#55d6a0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:24px 20px 18px;border-bottom:1px solid var(--line);background:#0d1422}
+.brand{font-size:12px;letter-spacing:3px;color:var(--gold);font-weight:800}
+h1{font-size:25px;margin:9px 0 4px}
+.sub{color:var(--muted);font-size:13px}
+main{max-width:1100px;margin:auto;padding:20px}
+.section-title{font-size:14px;color:var(--gold);letter-spacing:1.5px;margin:25px 0 12px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;min-width:0}
+.stat{font-size:26px;font-weight:800;margin:8px 0}
+.muted{color:var(--muted);font-size:12px}
+.agent{display:flex;align-items:center;gap:12px}
+.symbol{width:39px;height:39px;border-radius:12px;background:#26344b;display:grid;place-items:center;font-size:19px}
+.agent strong{display:block;font-size:14px}
+button{border:0;border-radius:10px;padding:11px 14px;background:var(--gold);color:#17130b;font-weight:800;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.danger{background:#542d36;color:#fff}
+input,textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1220;color:var(--text);font:inherit;margin:7px 0 12px}
+textarea{min-height:100px;resize:vertical}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row input{flex:1;min-width:150px}
+.task{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border:0}
+.task span{overflow-wrap:anywhere}
+.done{text-decoration:line-through;color:var(--muted)}
+.badge{font-size:10px;color:var(--green);border:1px solid #28644e;padding:4px 7px;border-radius:20px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:30px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#25344a;padding:12px 18px;border-radius:10px;display:none}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}main{padding:30px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">🦇 WAYNE COMMAND</div>
+ <h1>Command Center</h1>
+ <div class="sub">Your personal operations dashboard</div>
+</header>
+<main>
+ <div class="row" style="justify-content:space-between">
+  <div><div class="muted">ΚΑΛΩΣ ΗΡΘΕΣ</div><strong>Κέντρο Επιχειρήσεων</strong></div>
+  <span class="badge">SYSTEM ONLINE</span>
+ </div>
+
+ <div class="section-title">OVERVIEW</div>
+ <div class="grid">
+  <div class="card"><div class="muted">ΕΡΓΑΣΙΕΣ</div><div class="stat" id="taskCount">0</div><div class="muted">Καταγεγραμμένες εργασίες</div></div>
+  <div class="card"><div class="muted">ΟΛΟΚΛΗΡΩΜΕΝΕΣ</div><div class="stat" id="doneCount">0</div><div class="muted">Εργασίες που ολοκληρώθηκαν</div></div>
+  <div class="card"><div class="muted">ΣΗΜΕΙΩΣΕΙΣ</div><div class="stat" id="noteCount">0</div><div class="muted">Αποθηκευμένες σημειώσεις</div></div>
+ </div>
+
+ <div class="section-title">AI COMMAND TEAM</div>
+ <div class="grid">
+  <div class="card agent"><div class="symbol">🧠</div><div><strong>JARVIS CORE</strong><div class="muted">Κεντρικός συντονιστής</div></div></div>
+  <div class="card agent"><div class="symbol">💬</div><div><strong>CHATGPT</strong><div class="muted">Ανάλυση και δημιουργία</div></div></div>
+  <div class="card agent"><div class="symbol">✦</div><div><strong>CLAUDE</strong><div class="muted">Έρευνα και συλλογισμός</div></div></div>
+  <div class="card agent"><div class="symbol">📊</div><div><strong>FINANCE AGENT</strong><div class="muted">Οικονομική οργάνωση</div></div></div>
+  <div class="card agent"><div class="symbol">🚚</div><div><strong>LOGISTICS AGENT</strong><div class="muted">Λειτουργίες και στόλος</div></div></div>
+  <div class="card agent"><div class="symbol">🔎</div><div><strong>RESEARCH AGENT</strong><div class="muted">Έρευνα και στρατηγική</div></div></div>
+ </div>
+
+ <div class="section-title">TASK MANAGER</div>
+ <div class="card">
+  <form id="taskForm">
+   <label class="muted" for="taskInput">ΝΕΑ ΕΡΓΑΣΙΑ</label>
+   <div class="row"><input id="taskInput" placeholder="Γράψε μια εργασία..." required><button>Προσθήκη</button></div>
+  </form>
+  <div id="tasks"></div>
+ </div>
+
+ <div class="section-title">SHARED KNOWLEDGE</div>
+ <div class="card">
+  <label class="muted" for="noteInput">ΠΡΟΣΩΠΙΚΕΣ ΣΗΜΕΙΩΣΕΙΣ</label>
+  <textarea id="noteInput" placeholder="Κατέγραψε ιδέες, αποφάσεις και πληροφορίες..."></textarea>
+  <button id="saveNote">Αποθήκευση σημείωσης</button>
+  <div id="notes" style="margin-top:15px"></div>
+ </div>
+
+ <div class="section-title">APPROVAL CENTER</div>
+ <div class="card">
+  <div class="agent"><div class="symbol">🔐</div><div><strong>Human Approval Required</strong><div class="muted">Καμία δεσμευτική ενέργεια χωρίς έγκριση.</div></div></div>
+  <p class="muted">Οι πληρωμές, μεταφορές, αποστολές μηνυμάτων και εξωτερικές ενέργειες απαιτούν δική σου ρητή επιβεβαίωση.</p>
+ </div>
+
+ <div class="section-title">SYSTEM STATUS</div>
+ <div class="card">
+  <div class="task"><span>Dashboard</span><span class="badge">ACTIVE</span></div>
+  <div class="task"><span>Local storage</span><span class="badge">ACTIVE</span></div>
+  <div class="task"><span>AI API connections</span><span class="muted">NOT CONFIGURED</span></div>
+  <div class="task"><span>Automations</span><span class="muted">NOT CONFIGURED</span></div>
+  <p class="muted">Οι σημειώσεις και οι εργασίες αποθηκεύονται τοπικά σε αυτή τη συσκευή. Δεν υπάρχει ακόμη κοινή μνήμη ChatGPT–Claude.</p>
+ </div>
+</main>
+<footer>WAYNE COMMAND CENTER · VERSION 1.0 · BUILT FOR CONTROL</footer>
+<div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+let tasks=load("wayne_tasks",[]);
+let notes=load("wayne_notes",[]);
+function save(){localStorage.setItem("wayne_tasks",JSON.stringify(tasks));localStorage.setItem("wayne_notes",JSON.stringify(notes))}
+function toast(msg){$("toast").textContent=msg;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2200)}
+function render(){
+ $("taskCount").textContent=tasks.length;
+ $("doneCount").textContent=tasks.filter(t=>t.done).length;
+ $("noteCount").textContent=notes.length;
+ $("tasks").innerHTML="";
+ tasks.forEach((t,i)=>{
+  const div=document.createElement("div");div.className="task";
+  const span=document.createElement("span");span.textContent=t.text; if(t.done)span.className="done";
+  const controls=document.createElement("div");controls.className="row";
+  const toggle=document.createElement("button");toggle.className="secondary";toggle.textContent=t.done?"↩":"✓";
+  toggle.onclick=()=>{tasks[i].done=!tasks[i].done;save();render()};
+  const del=document.createElement("button");del.className="danger";del.textContent="×";
+  del.onclick=()=>{tasks.splice(i,1);save();render()};
+  controls.append(toggle,del);div.append(span,controls);$("tasks").append(div);
+ });
+ $("notes").innerHTML="";
+ notes.forEach((n,i)=>{
+  const div=document.createElement("div");div.className="task";
+  const span=document.createElement("span");span.textContent=n;
+  const del=document.createElement("button");del.className="danger";del.textContent="×";
+  del.onclick=()=>{notes.splice(i,1);save();render()};
+  div.append(span,del);$("notes").append(div);
+ });
+}
+$("taskForm").addEventListener("submit",e=>{
+ e.preventDefault();const value=$("taskInput").value.trim();if(!value)return;
+ tasks.unshift({text:value,done:false});$("taskInput").value="";save();render();toast("Η εργασία προστέθηκε");
+});
+$("saveNote").onclick=()=>{
+ const value=$("noteInput").value.trim();if(!value)return;
+ notes.unshift(value);$("noteInput").value="";save();render();toast("Η σημείωση αποθηκεύτηκε");
+};
+render();
+</script>
+</body>
+</html>
+
