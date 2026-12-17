@@ -36,7 +36,7 @@ textarea{min-height:100px;resize:vertical}
 .done{text-decoration:line-through;color:var(--muted)}
 .badge{font-size:10px;color:var(--green);border:1px solid #28644e;padding:4px 7px;border-radius:20px}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:30px}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#25344a;padding:12px 18px;border-radius:10px;display:none}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#25344a;padding:12px 18px;border-radius:10px;display:none;z-index:10}
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}main{padding:30px}}
 </style>
 </head>
@@ -86,6 +86,18 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:30px}
   <div id="notes" style="margin-top:15px"></div>
  </div>
 
+ <div class="section-title">BACKUP & RESTORE</div>
+ <div class="card">
+  <strong>Αντίγραφο ασφαλείας δεδομένων</strong>
+  <p class="muted">Εξαγωγή εργασιών και σημειώσεων σε αρχείο JSON ή επαναφορά από προηγούμενο αντίγραφο.</p>
+  <div class="row">
+   <button id="exportBackup">⬇ Εξαγωγή Backup</button>
+   <button class="secondary" id="importButton">⬆ Επαναφορά Backup</button>
+  </div>
+  <input id="importFile" type="file" accept=".json,application/json" hidden>
+  <p class="muted">Το backup αποθηκεύεται στη συσκευή σου. Δεν αποστέλλεται σε εξωτερικό server.</p>
+ </div>
+
  <div class="section-title">APPROVAL CENTER</div>
  <div class="card">
   <div class="agent"><div class="symbol">🔐</div><div><strong>Human Approval Required</strong><div class="muted">Καμία δεσμευτική ενέργεια χωρίς έγκριση.</div></div></div>
@@ -96,20 +108,29 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:30px}
  <div class="card">
   <div class="task"><span>Dashboard</span><span class="badge">ACTIVE</span></div>
   <div class="task"><span>Local storage</span><span class="badge">ACTIVE</span></div>
+  <div class="task"><span>Backup & Restore</span><span class="badge">ACTIVE</span></div>
   <div class="task"><span>AI API connections</span><span class="muted">NOT CONFIGURED</span></div>
   <div class="task"><span>Automations</span><span class="muted">NOT CONFIGURED</span></div>
   <p class="muted">Οι σημειώσεις και οι εργασίες αποθηκεύονται τοπικά σε αυτή τη συσκευή. Δεν υπάρχει ακόμη κοινή μνήμη ChatGPT–Claude.</p>
  </div>
 </main>
-<footer>WAYNE COMMAND CENTER · VERSION 1.0 · BUILT FOR CONTROL</footer>
+<footer>WAYNE COMMAND CENTER · VERSION 1.1 · BUILT FOR CONTROL</footer>
 <div id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
 const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 let tasks=load("wayne_tasks",[]);
 let notes=load("wayne_notes",[]);
-function save(){localStorage.setItem("wayne_tasks",JSON.stringify(tasks));localStorage.setItem("wayne_notes",JSON.stringify(notes))}
-function toast(msg){$("toast").textContent=msg;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2200)}
+
+function save(){
+ localStorage.setItem("wayne_tasks",JSON.stringify(tasks));
+ localStorage.setItem("wayne_notes",JSON.stringify(notes));
+}
+function toast(msg){
+ $("toast").textContent=msg;
+ $("toast").style.display="block";
+ setTimeout(()=>$("toast").style.display="none",2500);
+}
 function render(){
  $("taskCount").textContent=tasks.length;
  $("doneCount").textContent=tasks.filter(t=>t.done).length;
@@ -117,31 +138,88 @@ function render(){
  $("tasks").innerHTML="";
  tasks.forEach((t,i)=>{
   const div=document.createElement("div");div.className="task";
-  const span=document.createElement("span");span.textContent=t.text; if(t.done)span.className="done";
+  const span=document.createElement("span");span.textContent=t.text;
+  if(t.done)span.className="done";
   const controls=document.createElement("div");controls.className="row";
-  const toggle=document.createElement("button");toggle.className="secondary";toggle.textContent=t.done?"↩":"✓";
+  const toggle=document.createElement("button");
+  toggle.className="secondary";toggle.textContent=t.done?"↩":"✓";
   toggle.onclick=()=>{tasks[i].done=!tasks[i].done;save();render()};
-  const del=document.createElement("button");del.className="danger";del.textContent="×";
+  const del=document.createElement("button");
+  del.className="danger";del.textContent="×";
   del.onclick=()=>{tasks.splice(i,1);save();render()};
-  controls.append(toggle,del);div.append(span,controls);$("tasks").append(div);
+  controls.append(toggle,del);div.append(span,controls);
+  $("tasks").append(div);
  });
  $("notes").innerHTML="";
  notes.forEach((n,i)=>{
   const div=document.createElement("div");div.className="task";
   const span=document.createElement("span");span.textContent=n;
-  const del=document.createElement("button");del.className="danger";del.textContent="×";
+  const del=document.createElement("button");
+  del.className="danger";del.textContent="×";
   del.onclick=()=>{notes.splice(i,1);save();render()};
   div.append(span,del);$("notes").append(div);
  });
 }
 $("taskForm").addEventListener("submit",e=>{
- e.preventDefault();const value=$("taskInput").value.trim();if(!value)return;
- tasks.unshift({text:value,done:false});$("taskInput").value="";save();render();toast("Η εργασία προστέθηκε");
+ e.preventDefault();
+ const value=$("taskInput").value.trim();
+ if(!value)return;
+ tasks.unshift({text:value,done:false});
+ $("taskInput").value="";
+ save();render();toast("Η εργασία προστέθηκε");
 });
 $("saveNote").onclick=()=>{
- const value=$("noteInput").value.trim();if(!value)return;
- notes.unshift(value);$("noteInput").value="";save();render();toast("Η σημείωση αποθηκεύτηκε");
+ const value=$("noteInput").value.trim();
+ if(!value)return;
+ notes.unshift(value);
+ $("noteInput").value="";
+ save();render();toast("Η σημείωση αποθηκεύτηκε");
 };
+
+$("exportBackup").onclick=()=>{
+ const backup={
+  app:"Wayne Command Center",
+  version:"1.1",
+  exportedAt:new Date().toISOString(),
+  tasks,
+  notes
+ };
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="wayne-command-backup.json";
+ a.click();
+ URL.revokeObjectURL(url);
+ toast("Το backup δημιουργήθηκε");
+};
+
+$("importButton").onclick=()=>$("importFile").click();
+
+$("importFile").addEventListener("change",async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(!data||!Array.isArray(data.tasks)||!Array.isArray(data.notes)){
+   throw new Error("Invalid backup");
+  }
+  const validTasks=data.tasks.every(t=>
+   t&&typeof t.text==="string"&&typeof t.done==="boolean"
+  );
+  const validNotes=data.notes.every(n=>typeof n==="string");
+  if(!validTasks||!validNotes)throw new Error("Invalid data");
+  if(!confirm("Η επαναφορά θα αντικαταστήσει τις υπάρχουσες εργασίες και σημειώσεις. Συνέχεια;"))return;
+  tasks=data.tasks;
+  notes=data.notes;
+  save();render();
+  toast("Η επαναφορά ολοκληρώθηκε");
+ }catch(err){
+  alert("Το αρχείο δεν είναι έγκυρο backup Wayne Command Center.");
+ }finally{
+  e.target.value="";
+ }
+});
 render();
 </script>
 </body>
