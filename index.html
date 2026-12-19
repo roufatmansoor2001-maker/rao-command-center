@@ -125,7 +125,9 @@ main{padding:clamp(16px,3vw,42px);min-width:0}.top{display:flex;align-items:cent
    <p class="muted">Εγκατάστησε προαιρετικά το Whisper για τοπική ελληνική υπαγόρευση. Η ηχογράφηση επεξεργάζεται στη συσκευή. Η λήψη χρειάζεται σύνδεση και περίπου 50–70 MB χώρου.</p>
    <div class="row"><button id="installWhisper" class="primary">Εγκατάσταση offline φωνής</button><button id="testWhisper">Έλεγχος μοντέλου</button><button id="removeWhisper">Αφαίρεση φωνής</button></div>
    <div id="whisperStatus" class="statusline" aria-live="polite">Έλεγχος…</div>
-   <p class="muted">Για εκφώνηση ενεργοποίησε ελληνική φωνή στη συσκευή και πάτησε «Φωνή on» στην αρχική. Η συσκευή πρέπει να προσφέρει τοπική φωνή στον browser.</p>
+   <h3>Ελληνική εκφώνηση JARVIS</h3>
+   <p class="muted">Η φωνή Piper εκτελείται στη συσκευή. Η εγκατάσταση χρειάζεται σύνδεση και περίπου 95 MB χώρου.</p>
+   <div class="row"><button id="installTts" class="primary">Εγκατάσταση ελληνικής εκφώνησης</button><button id="testTts">Δοκιμή φωνής</button><button id="removeTts">Αφαίρεση εκφώνησης</button></div>
    <div id="ttsStatus" class="statusline" aria-live="polite"></div>
   </div>
   <div class="section panel"><h2>Τοπικό μοντέλο</h2><p class="muted">Προαιρετική σύνδεση με Ollama στον ίδιο υπολογιστή. Το μοντέλο πρέπει να είναι ήδη εγκατεστημένο. Η λειτουργία δεν περιλαμβάνει συνδρομή ή κλήσεις σε πληρωμένα API.</p>
@@ -193,11 +195,44 @@ function drawCore(){
 }
 function core(s){$("hero").dataset.state=s;$("coreState").textContent=s}
 function bubble(who,text){let b=el("div",undefined,"bubble "+(who==="Εσύ"?"user":""));b.append(el("small",who),document.createTextNode(text));
- if(who==="JARVIS"&&globalThis.speechSynthesis){let button=el("button","🔊 Άκουσε");button.type="button";button.style.display="block";button.onclick=()=>speak(text,true);b.append(button)}
+ if(who==="JARVIS"){let button=el("button","🔊 Άκουσε");button.type="button";button.style.display="block";button.onclick=()=>speak(text,true);b.append(button)}
  $("chat").append(b);while($("chat").children.length>24)$("chat").firstChild.remove();$("chat").scrollTop=$("chat").scrollHeight}
 function localGreekVoice(){return globalThis.speechSynthesis?.getVoices().find(v=>v.localService&&/^el(?:-|_)/i.test(v.lang))}
-function speak(text,force=false){if((!voiceOn&&!force)||!globalThis.speechSynthesis)return;try{
- let voice=localGreekVoice();if(!voice){$("voiceStatus").textContent="Δεν βρέθηκε τοπική ελληνική φωνή.";return}
+let piperReady=false,piperWorker=null,piperRequests=new Map(),piperId=0,piperAudio=null,piperSource=null,piperGeneration=0;
+const piperRuntime=["piper-worker-v1.js","piper-phonemes.data","piper-phonemes.wasm","ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm"];
+const piperPhonemeBase="https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
+const piperBase="https://huggingface.co/rhasspy/piper-voices/resolve/main/el/el_GR/rapunzelina/low/el_GR-rapunzelina-low.onnx";
+const piperKey=name=>new URL(name,location.href).href;
+async function refreshPiper(){
+ try{let c=await caches.open("rao-tts-model-v1"),runtime=await caches.open("rao-tts-runtime-v1");
+  piperReady=!!(await c.match(piperKey("piper-el.onnx")))&&!!(await c.match(piperKey("piper-el.json")))&&
+   (await Promise.all(piperRuntime.map(p=>runtime.match(piperKey(p))))).every(Boolean);
+ }catch{piperReady=false}
+ $("testTts").disabled=!piperReady;$("removeTts").disabled=!piperReady;updateTtsStatus();
+}
+function askPiper(type,text){
+ if(!piperWorker){
+  piperWorker=new Worker(new URL("./piper-worker-v1.js",location.href),{type:"module"});
+  piperWorker.onmessage=({data})=>{let r=piperRequests.get(data.id);if(!r)return;clearTimeout(r.timer);piperRequests.delete(data.id);data.error?r.reject(Error(data.error)):r.resolve(data.result)};
+  piperWorker.onerror=()=>{for(let r of piperRequests.values()){clearTimeout(r.timer);r.reject(Error("Η μηχανή εκφώνησης απέτυχε."))}piperRequests.clear();piperWorker?.terminate();piperWorker=null};
+ }
+ return new Promise((resolve,reject)=>{let id=++piperId,timer=setTimeout(()=>{piperRequests.delete(id);reject(Error("Η εκφώνηση καθυστέρησε."));piperWorker?.terminate();piperWorker=null},120000);piperRequests.set(id,{resolve,reject,timer});piperWorker.postMessage({id,type,text})});
+}
+function stopPiper(){piperGeneration++;try{piperSource?.stop()}catch{}piperSource=null}
+async function speakPiper(text){
+ let generation=++piperGeneration;try{
+  const AudioCtx=globalThis.AudioContext||globalThis.webkitAudioContext;
+  if(!AudioCtx)throw Error("Δεν υποστηρίζεται αναπαραγωγή ήχου.");
+  piperAudio ||= new AudioCtx();if(piperAudio.state==="suspended")await piperAudio.resume();
+  try{piperSource?.stop()}catch{}piperSource=null;
+  core("Processing");let wav=await askPiper("speak",text);if(generation!==piperGeneration)return;
+  let buffer=await piperAudio.decodeAudioData(wav);if(generation!==piperGeneration)return;
+  let source=piperAudio.createBufferSource();source.buffer=buffer;source.connect(piperAudio.destination);piperSource=source;
+  source.onended=()=>{if(piperSource===source){piperSource=null;core("Standby")}};core("Responding");source.start();
+ }catch(e){if(generation===piperGeneration){$("voiceStatus").textContent="Εκφώνηση απέτυχε. "+e.message;core("Error")}}
+}
+function speak(text,force=false){if(!voiceOn&&!force)return;if(piperReady){speakPiper(text);return}if(!globalThis.speechSynthesis)return;try{
+ let voice=localGreekVoice();if(!voice){$("voiceStatus").textContent="Εγκατάστησε ελληνική εκφώνηση στη Συσκευή.";return}
  speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang="el-GR";u.voice=voice;u.onstart=()=>core("Responding");u.onend=()=>core("Standby");u.onerror=()=>core("Error");speechSynthesis.speak(u)
 }catch{core("Error")}}
 function reply(s){bubble("JARVIS",s);core("Standby");speak(s)}
@@ -671,12 +706,46 @@ async function recordWhisper(){
  }catch(e){stream?.getTracks().forEach(t=>t.stop());voiceRecorder=null;voiceBusy=false;$("voiceStatus").textContent="Δεν δόθηκε πρόσβαση στο μικρόφωνο ή η εγγραφή δεν υποστηρίζεται.";core("Error")}
 }
 function updateTtsStatus(){
- $("ttsStatus").textContent=localGreekVoice()?"Τοπική ελληνική εκφώνηση διαθέσιμη.":"Δεν εντοπίστηκε τοπική ελληνική φωνή εκφώνησης.";
+ $("ttsStatus").textContent=piperReady?"Η ελληνική φωνή Piper είναι εγκατεστημένη.":localGreekVoice()?"Τοπική ελληνική φωνή συστήματος διαθέσιμη.":"Εγκατάστησε την ελληνική εκφώνηση για τοπική φωνή.";
 }
+let piperInstalling=false;
+$("installTts").onclick=async()=>{
+ if(piperInstalling)return;
+ if(!confirm("Να κατέβει η ελληνική φωνή Piper και τα αρχεία της; Χρειάζονται περίπου 95 MB."))return;
+ piperInstalling=true;$("installTts").disabled=true;
+ try{
+  await workerMessage("MODEL_DOWNLOAD_START");
+  $("ttsStatus").textContent="Λήψη αρχείων εκφώνησης…";
+  let runtime=await caches.open("rao-tts-runtime-v1");
+  await runtime.addAll(piperRuntime.filter(p=>!p.startsWith("piper-phonemes")).map(p=>new Request(piperKey(p),{cache:"reload"})));
+  for(let ext of ["data","wasm"]){
+   let r=await fetch(piperPhonemeBase+"."+ext);if(!r.ok)throw Error("HTTP "+r.status);
+   await runtime.put(piperKey("piper-phonemes."+ext),new Response(await r.arrayBuffer(),{headers:{"Content-Type":"application/octet-stream"}}));
+  }
+  let cache=await caches.open("rao-tts-model-v1");
+  for(let [url,key] of [[piperBase+".json","piper-el.json"],[piperBase,"piper-el.onnx"]]){
+   let r=await fetch(url);if(!r.ok)throw Error("HTTP "+r.status);
+   let total=Number(r.headers.get("content-length"))||0,reader=r.body.getReader(),chunks=[],size=0;
+   while(true){let {done,value}=await reader.read();if(done)break;chunks.push(value);size+=value.length;
+    $("ttsStatus").textContent="Λήψη ελληνικής φωνής… "+(total?Math.round(size*100/total)+"%":Math.round(size/1048576)+" MB")}
+   await cache.put(piperKey(key),new Response(new Blob(chunks),{headers:{"Content-Type":key.endsWith("json")?"application/json":"application/octet-stream"}}));
+  }
+  await refreshPiper();toast("Η ελληνική εκφώνηση εγκαταστάθηκε.");
+ }catch(e){$("ttsStatus").textContent="Η εγκατάσταση εκφώνησης απέτυχε. "+e.message}
+ finally{await workerMessage("MODEL_DOWNLOAD_END").catch(()=>{});piperInstalling=false;$("installTts").disabled=false}
+};
+$("testTts").onclick=()=>speakPiper("Στη διάθεσή σου. Είμαι ο Τζάρβις και η ελληνική φωνή μου λειτουργεί.");
+$("removeTts").onclick=async()=>{
+ if(piperInstalling||!confirm("Να αφαιρεθεί η ελληνική εκφώνηση από αυτή τη συσκευή;"))return;
+ stopPiper();piperWorker?.terminate();piperWorker=null;
+ await Promise.all([caches.delete("rao-tts-model-v1"),caches.delete("rao-tts-runtime-v1")]);await refreshPiper();
+};
 $("speakToggle").onclick=()=>{
- if(!globalThis.speechSynthesis){toast("Δεν υποστηρίζεται εκφώνηση.");return}
- if(!voiceOn&&!localGreekVoice()){toast("Δεν βρέθηκε τοπική ελληνική φωνή στη συσκευή.");return}
- voiceOn=!voiceOn;if(!voiceOn)speechSynthesis.cancel();$("speakToggle").textContent="🔊 Φωνή "+(voiceOn?"on":"off")
+ if(!voiceOn&&!piperReady&&!localGreekVoice()){toast("Άνοιξε Συσκευή → Εγκατάσταση ελληνικής εκφώνησης.");return}
+ voiceOn=!voiceOn;
+ if(voiceOn&&piperReady){let C=globalThis.AudioContext||globalThis.webkitAudioContext;if(C){piperAudio ||= new C();piperAudio.resume().catch(()=>{})}}
+ if(!voiceOn){stopPiper();globalThis.speechSynthesis?.cancel()}
+ $("speakToggle").textContent="🔊 Φωνή "+(voiceOn?"on":"off")
 };
 async function speechAvailability(){
  if(!SpeechRecognition||typeof SpeechRecognition.available!=="function")return "unsupported";
@@ -700,6 +769,7 @@ $("installSpeech").onclick=async()=>{
  await initSpeech();
 };
 $("mic").onclick=async()=>{
+ stopPiper();
  if(!nativeSpeechReady&&whisperReady){await recordWhisper();return}
  if(recognition){recognition.stop();return}
  if(await speechAvailability()!=="available"){await initSpeech();return}
@@ -731,7 +801,7 @@ function init(){
  migrate();drawCore();$("dateNow").textContent=new Intl.DateTimeFormat("el-GR",{dateStyle:"full"}).format(new Date());
  $("ledgerDate").value=today();syncModel();render();go("home");
  bubble("JARVIS","Στη διάθεσή σου. Ποια είναι η προτεραιότητά μας σήμερα;");
- initOffline();initSpeech();globalThis.speechSynthesis?.addEventListener?.("voiceschanged",updateTtsStatus);checkDot();setInterval(checkDot,60000);
+ initOffline();initSpeech();refreshPiper();globalThis.speechSynthesis?.addEventListener?.("voiceschanged",updateTtsStatus);checkDot();setInterval(checkDot,60000);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDot()});
 }
 init();

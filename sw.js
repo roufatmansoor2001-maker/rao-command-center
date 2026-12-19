@@ -1,5 +1,6 @@
-const CACHE = "rao-shell-v3-6";
+const CACHE = "rao-shell-v3-8";
 const VOICE_RUNTIME = "rao-voice-runtime-v1";
+const TTS_RUNTIME = "rao-tts-runtime-v1";
 const BASE = new URL("./", self.registration.scope);
 const ASSETS = ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "webllm.js", "voice-worker-v2.js"];
 const leases = new Map();
@@ -23,7 +24,9 @@ self.addEventListener("fetch", event => {
   if (!inside) {
     const local = url.origin === "http://127.0.0.1:11434";
     const modelHost = url.protocol === "https:" && ["huggingface.co", "raw.githubusercontent.com"].includes(url.hostname);
-    if (local || (modelHost && (leases.get(event.clientId) || 0) > Date.now())) return;
+    const piperRuntime = url.origin === "https://cdn.jsdelivr.net" &&
+      /^\/npm\/@diffusionstudio\/piper-wasm@1\.0\.0\/build\/piper_phonemize\.(data|wasm)$/.test(url.pathname);
+    if (local || ((modelHost || piperRuntime) && (leases.get(event.clientId) || 0) > Date.now())) return;
     event.respondWith(Promise.resolve(new Response("External access disabled", {status:403})));
     return;
   }
@@ -37,5 +40,5 @@ self.addEventListener("fetch", event => {
   }
   const key = event.request.mode === "navigate" ? new URL("index.html", BASE).href : event.request;
   event.respondWith(caches.open(CACHE).then(async cache =>
-    (await cache.match(key)) || (await caches.match(key, {cacheName: VOICE_RUNTIME})) || fetch(event.request)));
+    (await cache.match(key)) || (await caches.match(key, {cacheName: VOICE_RUNTIME})) || (await caches.match(key, {cacheName: TTS_RUNTIME})) || fetch(event.request)));
 });
