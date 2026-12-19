@@ -1,4 +1,5 @@
-const CACHE = "rao-shell-v3-2";
+const CACHE = "rao-shell-v3-3";
+const VOICE_RUNTIME = "rao-voice-runtime-v1";
 const BASE = new URL("./", self.registration.scope);
 const ASSETS = ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "webllm.js"];
 const leases = new Map();
@@ -28,5 +29,6 @@ self.addEventListener("fetch", event => {
   }
   if (event.request.method !== "GET") return;
   const key = event.request.mode === "navigate" ? new URL("index.html", BASE).href : event.request;
-  event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(key)) || fetch(event.request)));
+  event.respondWith(caches.open(CACHE).then(async cache =>
+    (await cache.match(key)) || (await caches.match(key, {cacheName: VOICE_RUNTIME})) || fetch(event.request)));
 });

@@ -110,6 +110,13 @@ main{padding:clamp(16px,3vw,42px);min-width:0}.top{display:flex;align-items:cent
    <div id="deviceStatus" class="statusline" aria-live="polite">Δεν έχει φορτωθεί μοντέλο. Η λήψη μπορεί να απαιτεί εκατοντάδες MB ή περισσότερα.</div>
    <p class="muted">Η συμβατότητα WebGPU και η διαθέσιμη μνήμη εξαρτώνται από τη συσκευή. Ο browser μπορεί να διαγράψει προσωρινή αποθήκευση. Η φωνή λειτουργεί μόνο με διαθέσιμη τοπική αναγνώριση και φωνή.</p>
   </div>
+  <div class="section panel"><h2>Φωνή JARVIS</h2>
+   <p class="muted">Εγκατάστησε προαιρετικά το Whisper για τοπική ελληνική υπαγόρευση. Η ηχογράφηση επεξεργάζεται στη συσκευή. Η λήψη χρειάζεται σύνδεση και περίπου 50–70 MB χώρου.</p>
+   <div class="row"><button id="installWhisper" class="primary">Εγκατάσταση offline φωνής</button><button id="removeWhisper">Αφαίρεση φωνής</button></div>
+   <div id="whisperStatus" class="statusline" aria-live="polite">Έλεγχος…</div>
+   <p class="muted">Για εκφώνηση ενεργοποίησε ελληνική φωνή στη συσκευή και πάτησε «Φωνή on» στην αρχική. Η συσκευή πρέπει να προσφέρει τοπική φωνή στον browser.</p>
+   <div id="ttsStatus" class="statusline" aria-live="polite"></div>
+  </div>
   <div class="section panel"><h2>Τοπικό μοντέλο</h2><p class="muted">Προαιρετική σύνδεση με Ollama στον ίδιο υπολογιστή. Το μοντέλο πρέπει να είναι ήδη εγκατεστημένο. Η λειτουργία δεν περιλαμβάνει συνδρομή ή κλήσεις σε πληρωμένα API.</p>
    <form id="modelForm"><label for="modelName">Όνομα εγκατεστημένου μοντέλου</label><input id="modelName" placeholder="Όνομα από ollama list" required maxlength="120"><button class="primary">Έλεγχος σύνδεσης</button><button type="button" id="disconnect">Αποσύνδεση</button></form>
    <div id="modelStatus" class="statusline">Μη συνδεδεμένο. Η σύνδεση επιτρέπεται μόνο στο 127.0.0.1:11434.</div>
@@ -172,9 +179,11 @@ function drawCore(){
  svg+='<circle class="core-light" cx="160" cy="160" r="9" fill="#dbfbff"/>';s.innerHTML=svg;
 }
 function core(s){$("hero").dataset.state=s;$("coreState").textContent=s}
-function bubble(who,text){let b=el("div",undefined,"bubble "+(who==="Εσύ"?"user":""));b.append(el("small",who),document.createTextNode(text));$("chat").append(b);while($("chat").children.length>24)$("chat").firstChild.remove();$("chat").scrollTop=$("chat").scrollHeight}
+function bubble(who,text){let b=el("div",undefined,"bubble "+(who==="Εσύ"?"user":""));b.append(el("small",who),document.createTextNode(text));
+ if(who==="JARVIS"&&globalThis.speechSynthesis){let button=el("button","🔊 Άκουσε");button.type="button";button.style.display="block";button.onclick=()=>speak(text,true);b.append(button)}
+ $("chat").append(b);while($("chat").children.length>24)$("chat").firstChild.remove();$("chat").scrollTop=$("chat").scrollHeight}
 function localGreekVoice(){return globalThis.speechSynthesis?.getVoices().find(v=>v.localService&&/^el(?:-|_)/i.test(v.lang))}
-function speak(text){if(!voiceOn||!globalThis.speechSynthesis)return;try{
+function speak(text,force=false){if((!voiceOn&&!force)||!globalThis.speechSynthesis)return;try{
  let voice=localGreekVoice();if(!voice){$("voiceStatus").textContent="Δεν βρέθηκε τοπική ελληνική φωνή.";return}
  speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang="el-GR";u.voice=voice;u.onstart=()=>core("Responding");u.onend=()=>core("Standby");u.onerror=()=>core("Error");speechSynthesis.speak(u)
 }catch{core("Error")}}
@@ -497,6 +506,111 @@ async function send(raw){
 form("commandForm",()=>send($("command").value));
 $("help").onclick=()=>reply(helpText);
 const SpeechRecognition=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
+const VOICE_RUNTIME="rao-voice-runtime-v1",VOICE_MODEL="rao-voice-model-v1";
+const voiceAssets=["voice-worker.js","ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm"];
+const voiceFiles=["config.json","generation_config.json","preprocessor_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx"];
+const voiceUrl=f=>"https://huggingface.co/Xenova/whisper-tiny/resolve/main/"+f;
+let whisperReady=false,nativeSpeechReady=false,whisperWorker=null,whisperInit=null,voiceRecorder=null,voiceTimer,voiceBusy=false;
+let voiceSequence=0;const voiceRequests=new Map();
+async function whisperCached(){
+ if(!("caches" in globalThis))return false;
+ let runtime=await caches.open(VOICE_RUNTIME),modelCache=await caches.open(VOICE_MODEL);
+ let hits=await Promise.all([...voiceAssets.map(f=>runtime.match(new URL(f,location.href).href)),...voiceFiles.map(f=>modelCache.match(voiceUrl(f)))]);
+ return hits.every(Boolean);
+}
+async function refreshWhisper(){
+ try{whisperReady=await whisperCached()}catch{whisperReady=false}
+ $("whisperStatus").textContent=whisperReady?"Whisper αποθηκευμένο στη συσκευή.":"Whisper δεν έχει εγκατασταθεί.";
+}
+$("installWhisper").onclick=async()=>{
+ if(voiceBusy)return;
+ if(!navigator.serviceWorker?.controller||!globalThis.isSecureContext||!("WebAssembly" in globalThis)){
+  $("whisperStatus").textContent="Χρειάζεται η εγκατεστημένη εφαρμογή μέσω HTTPS και υποστήριξη WebAssembly.";return
+ }
+ if(!confirm("Να ληφθούν τα αρχεία Whisper από το Hugging Face και η μηχανή φωνής; Χρειάζονται περίπου 50–70 MB χώρου και σύνδεση."))return;
+ voiceBusy=true;$("installWhisper").disabled=$("removeWhisper").disabled=true;
+ let heartbeat;
+ try{
+  await workerMessage("MODEL_DOWNLOAD_START");heartbeat=setInterval(()=>workerMessage("MODEL_DOWNLOAD_START").catch(()=>{}),20000);
+  $("whisperStatus").textContent="Αποθήκευση μηχανής φωνής…";
+  await (await caches.open(VOICE_RUNTIME)).addAll(voiceAssets.map(f=>new URL(f,location.href).href));
+  let cache=await caches.open(VOICE_MODEL);
+  for(let i=0;i<voiceFiles.length;i++){
+   let url=voiceUrl(voiceFiles[i]);$("whisperStatus").textContent="Λήψη φωνής · "+(i+1)+"/"+voiceFiles.length;
+   if(await cache.match(url))continue;
+   let response=await fetch(url,{credentials:"omit"});if(!response.ok)throw Error("HTTP "+response.status);
+   await cache.put(url,response);
+  }
+  await refreshWhisper();if(!whisperReady)throw Error("Η αποθήκευση δεν ολοκληρώθηκε.");
+  toast("Η offline φωνή εγκαταστάθηκε.");await initSpeech();
+ }catch(e){$("whisperStatus").textContent="Η εγκατάσταση απέτυχε. "+e.message+" Μπορείς να δοκιμάσεις ξανά."}
+ finally{clearInterval(heartbeat);await workerMessage("MODEL_DOWNLOAD_END").catch(()=>{});voiceBusy=false;$("installWhisper").disabled=$("removeWhisper").disabled=false}
+};
+$("removeWhisper").onclick=async()=>{
+ if(voiceBusy||voiceRecorder||!confirm("Να αφαιρεθούν τα τοπικά αρχεία Whisper; Θα χρειαστεί νέα λήψη για offline φωνή."))return;
+ whisperWorker?.terminate();whisperWorker=null;whisperInit=null;
+ await Promise.all([caches.delete(VOICE_RUNTIME),caches.delete(VOICE_MODEL)]);
+ await refreshWhisper();await initSpeech();toast("Τα αρχεία Whisper αφαιρέθηκαν.");
+};
+function askWhisper(type,audio){
+ if(!whisperWorker){
+  whisperWorker=new Worker(new URL("./voice-worker.js",location.href),{type:"module"});
+  whisperWorker.onmessage=({data})=>{
+   let request=voiceRequests.get(data.id);if(!request)return;
+   clearTimeout(request.timer);voiceRequests.delete(data.id);data.error?request.reject(Error(data.error)):request.resolve(data.result);
+  };
+  whisperWorker.onerror=()=>{
+   for(let r of voiceRequests.values()){clearTimeout(r.timer);r.reject(Error("Η μηχανή φωνής απέτυχε."))}
+   voiceRequests.clear();whisperWorker?.terminate();whisperWorker=null;whisperInit=null;
+  };
+ }
+ return new Promise((resolve,reject)=>{
+  let id=++voiceSequence,timer=setTimeout(()=>{voiceRequests.delete(id);reject(Error("Η επεξεργασία φωνής άργησε υπερβολικά."))},300000);
+  voiceRequests.set(id,{resolve,reject,timer});
+  try{whisperWorker.postMessage({id,type,audio},audio?[audio.buffer]:[])}catch(e){clearTimeout(timer);voiceRequests.delete(id);reject(e)}
+ });
+}
+async function transcribeRecording(blob){
+ let AudioCtx=globalThis.AudioContext||globalThis.webkitAudioContext;
+ let OfflineCtx=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
+ if(!AudioCtx||!OfflineCtx)throw Error("Δεν υποστηρίζεται τοπική επεξεργασία ήχου.");
+ let ctx=new AudioCtx(),decoded;
+ try{decoded=await ctx.decodeAudioData(await blob.arrayBuffer())}finally{await ctx.close()}
+ let offline=new OfflineCtx(1,Math.max(1,Math.ceil(decoded.duration*16000)),16000);
+ let source=offline.createBufferSource();source.buffer=decoded;source.connect(offline.destination);source.start();
+ let resampled=await offline.startRendering();
+ if(!whisperInit)whisperInit=askWhisper("init").catch(e=>{whisperInit=null;throw e});
+ await whisperInit;
+ return await askWhisper("transcribe",new Float32Array(resampled.getChannelData(0)));
+}
+async function recordWhisper(){
+ if(voiceRecorder){if(voiceRecorder.state==="recording")voiceRecorder.stop();return}
+ if(voiceBusy)return;
+ if(!globalThis.MediaRecorder||!navigator.mediaDevices?.getUserMedia){$("voiceStatus").textContent="Η συσκευή δεν υποστηρίζει εγγραφή εδώ.";return}
+ voiceBusy=true;
+ let stream;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  let recorder=new MediaRecorder(stream),chunks=[];voiceRecorder=recorder;
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onerror=()=>{clearTimeout(voiceTimer);stream.getTracks().forEach(t=>t.stop());voiceRecorder=null;voiceBusy=false;$("mic").textContent="🎙";$("voiceStatus").textContent="Η εγγραφή απέτυχε.";core("Error")};
+  recorder.onstop=async()=>{
+   clearTimeout(voiceTimer);stream.getTracks().forEach(t=>t.stop());voiceRecorder=null;$("mic").textContent="🎙";core("Processing");$("voiceStatus").textContent="Τοπική αναγνώριση…";
+   try{
+    let text=await transcribeRecording(new Blob(chunks,{type:recorder.mimeType||chunks[0]?.type}));
+    if(text){$("command").value=text;$("voiceStatus").textContent="Έλεγξε το κείμενο και πάτησε Αποστολή."}
+    else $("voiceStatus").textContent="Δεν αναγνωρίστηκε ομιλία. Δοκίμασε ξανά.";
+    core("Standby");
+   }catch(e){$("voiceStatus").textContent="Η αναγνώριση απέτυχε. "+e.message;core("Error")}
+   finally{voiceBusy=false}
+  };
+  recorder.start();core("Listening");$("mic").textContent="■";$("voiceStatus").textContent="Ακούω τοπικά… Πάτησε ■ όταν τελειώσεις.";
+  voiceTimer=setTimeout(()=>{if(recorder.state==="recording")recorder.stop()},15000);
+ }catch(e){stream?.getTracks().forEach(t=>t.stop());voiceRecorder=null;voiceBusy=false;$("voiceStatus").textContent="Δεν δόθηκε πρόσβαση στο μικρόφωνο ή η εγγραφή δεν υποστηρίζεται.";core("Error")}
+}
+function updateTtsStatus(){
+ $("ttsStatus").textContent=localGreekVoice()?"Τοπική ελληνική εκφώνηση διαθέσιμη.":"Δεν εντοπίστηκε τοπική ελληνική φωνή εκφώνησης.";
+}
 $("speakToggle").onclick=()=>{
  if(!globalThis.speechSynthesis){toast("Δεν υποστηρίζεται εκφώνηση.");return}
  if(!voiceOn&&!localGreekVoice()){toast("Δεν βρέθηκε τοπική ελληνική φωνή στη συσκευή.");return}
@@ -510,9 +624,13 @@ async function speechAvailability(){
 }
 async function initSpeech(){
  const availability=await speechAvailability();
- $("mic").disabled=availability!=="available";
+ nativeSpeechReady=availability==="available";
+ await refreshWhisper();
+ const whisperSupported=whisperReady&&!!globalThis.MediaRecorder&&!!navigator.mediaDevices?.getUserMedia;
+ $("mic").disabled=!nativeSpeechReady&&!whisperSupported;
  $("installSpeech").hidden=!(["downloadable","downloading"].includes(availability)&&typeof SpeechRecognition?.install==="function");
- $("voiceStatus").textContent=availability==="available"?"Τοπική ελληνική αναγνώριση διαθέσιμη. Πάτησε το μικρόφωνο.":"Η τοπική ελληνική αναγνώριση δεν είναι διαθέσιμη εδώ. Χρησιμοποίησε κείμενο ή την τοπική υπαγόρευση του πληκτρολογίου, αν υποστηρίζεται.";
+ $("voiceStatus").textContent=nativeSpeechReady?"Τοπική ελληνική αναγνώριση διαθέσιμη. Πάτησε το μικρόφωνο.":whisperSupported?"Whisper offline διαθέσιμο. Πάτησε το μικρόφωνο για εγγραφή.":"Για τοπική αναγνώριση άνοιξε Συσκευή → Φωνή JARVIS → Εγκατάσταση offline φωνής.";
+ updateTtsStatus();
 }
 $("installSpeech").onclick=async()=>{
  if(!confirm("Να εγκατασταθούν τα ελληνικά πακέτα αναγνώρισης στη συσκευή; Χρειάζεται σύνδεση."))return;
@@ -520,12 +638,13 @@ $("installSpeech").onclick=async()=>{
  await initSpeech();
 };
 $("mic").onclick=async()=>{
+ if(!nativeSpeechReady&&whisperReady){await recordWhisper();return}
  if(recognition){recognition.stop();return}
  if(await speechAvailability()!=="available"){await initSpeech();return}
  if(voiceOn&&globalThis.speechSynthesis)speechSynthesis.cancel();
  let r=new SpeechRecognition();r.processLocally=true;recognition=r;r.lang="el-GR";r.continuous=false;r.interimResults=false;
  r.onstart=()=>{core("Listening");$("mic").textContent="■";$("voiceStatus").textContent="Ακούω τοπικά…"};
- r.onresult=e=>{let s=e.results[0][0].transcript;$("command").value=s;send(s)};
+ r.onresult=e=>{let s=e.results[0][0].transcript;$("command").value=s;$("voiceStatus").textContent="Έλεγξε το κείμενο και πάτησε Αποστολή."};
  r.onerror=e=>{$("voiceStatus").textContent="Η φωνή δεν είναι διαθέσιμη · "+e.error;core("Error")};
  r.onend=()=>{recognition=null;$("mic").textContent="🎙";if($("coreState").textContent==="Listening")core("Standby")};
  try{r.start()}catch(e){recognition=null;core("Error");$("voiceStatus").textContent="Αδυναμία ενεργοποίησης μικροφώνου."}
@@ -550,7 +669,7 @@ function init(){
  migrate();drawCore();$("dateNow").textContent=new Intl.DateTimeFormat("el-GR",{dateStyle:"full"}).format(new Date());
  $("ledgerDate").value=today();syncModel();render();go("home");
  bubble("JARVIS","Στη διάθεσή σου. Ποια είναι η προτεραιότητά μας σήμερα;");
- initOffline();initSpeech();checkDot();setInterval(checkDot,60000);
+ initOffline();initSpeech();globalThis.speechSynthesis?.addEventListener?.("voiceschanged",updateTtsStatus);checkDot();setInterval(checkDot,60000);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDot()});
 }
 init();
