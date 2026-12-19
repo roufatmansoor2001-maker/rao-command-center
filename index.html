@@ -596,6 +596,24 @@ function askWhisper(type,audio){
   try{whisperWorker.postMessage({id,type,audio},audio?[audio.buffer]:[])}catch(e){clearTimeout(timer);voiceRequests.delete(id);reject(e)}
  });
 }
+function voiceHasSpeech(samples){
+ let voiced=0,peak=0;
+ for(let i=0;i<samples.length;i+=320){
+  let energy=0,n=Math.min(320,samples.length-i);
+  for(let j=0;j<n;j++){let v=samples[i+j];energy+=v*v;peak=Math.max(peak,Math.abs(v))}
+  if(n&&Math.sqrt(energy/n)>0.006)voiced++;
+ }
+ return peak>0.025&&voiced>=8;
+}
+function voiceTextAcceptable(text){
+ let words=norm(text).match(/[\p{L}\p{N}]+/gu)||[];
+ if(!words.length||text.length>3000||/\[[^\]]+\]/.test(text))return false;
+ let counts=new Map();for(let word of words)counts.set(word,(counts.get(word)||0)+1);
+ if(words.length>=4&&Math.max(...counts.values())/words.length>=0.6)return false;
+ if(words.length>=6&&counts.size/words.length<=0.4)return false;
+ let pairs=new Map();for(let i=1;i<words.length;i++){let p=words[i-1]+" "+words[i];pairs.set(p,(pairs.get(p)||0)+1)}
+ return ![...pairs.values()].some(n=>n>=3&&n*2>=words.length);
+}
 async function transcribeRecording(blob){
  let AudioCtx=globalThis.AudioContext||globalThis.webkitAudioContext;
  let OfflineCtx=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
@@ -605,9 +623,12 @@ async function transcribeRecording(blob){
  let offline=new OfflineCtx(1,Math.max(1,Math.ceil(decoded.duration*16000)),16000);
  let source=offline.createBufferSource();source.buffer=decoded;source.connect(offline.destination);source.start();
  let resampled=await offline.startRendering();
+ let samples=new Float32Array(resampled.getChannelData(0));
+ if(!voiceHasSpeech(samples))return "";
  if(!whisperInit)whisperInit=askWhisper("init").catch(e=>{whisperInit=null;throw e});
  await whisperInit;
- return await askWhisper("transcribe",new Float32Array(resampled.getChannelData(0)));
+ let text=await askWhisper("transcribe",samples);
+ return voiceTextAcceptable(text)?text:"";
 }
 async function recordWhisper(){
  if(voiceRecorder){if(voiceRecorder.state==="recording")voiceRecorder.stop();return}
@@ -670,7 +691,7 @@ $("mic").onclick=async()=>{
  if(voiceOn&&globalThis.speechSynthesis)speechSynthesis.cancel();
  let r=new SpeechRecognition();r.processLocally=true;recognition=r;r.lang="el-GR";r.continuous=false;r.interimResults=false;
  r.onstart=()=>{core("Listening");$("mic").textContent="■";$("voiceStatus").textContent="Ακούω τοπικά…"};
- r.onresult=e=>{let s=e.results[0][0].transcript;$("voiceStatus").textContent="Αναγνωρίστηκε η εντολή.";send(s)};
+ r.onresult=e=>{let s=e.results[0][0].transcript;if(!voiceTextAcceptable(s)){$("voiceStatus").textContent="Δεν αναγνωρίστηκε καθαρή ομιλία. Δοκίμασε ξανά.";return}$("voiceStatus").textContent="Αναγνωρίστηκε η εντολή.";send(s)};
  r.onerror=e=>{$("voiceStatus").textContent="Η φωνή δεν είναι διαθέσιμη · "+e.error;core("Error")};
  r.onend=()=>{recognition=null;$("mic").textContent="🎙";if($("coreState").textContent==="Listening")core("Standby")};
  try{r.start()}catch(e){recognition=null;core("Error");$("voiceStatus").textContent="Αδυναμία ενεργοποίησης μικροφώνου."}
