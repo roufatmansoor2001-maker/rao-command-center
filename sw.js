@@ -1,8 +1,8 @@
-const CACHE = "rao-shell-v3-9";
+const CACHE = "rao-shell-v3-10";
 const VOICE_RUNTIME = "rao-voice-runtime-v1";
 const TTS_RUNTIME = "rao-tts-runtime-v1";
 const BASE = new URL("./", self.registration.scope);
-const ASSETS = ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "webllm.js", "voice-worker-v3.js", "piper-worker-v2.js"];
+const ASSETS = ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "webllm.js", "voice-worker-v3.js", "piper-worker-v3.js"];
 const leases = new Map();
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(p => new Request(new URL(p, BASE).href, {cache:"reload"})))).then(() => self.skipWaiting()));

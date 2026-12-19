@@ -227,7 +227,7 @@ async function refreshPiper(){
 }
 function askPiper(type,text,language="el"){
  if(!piperWorker){
-  piperWorker=new Worker(new URL("./piper-worker-v2.js",location.href),{type:"module"});
+  piperWorker=new Worker(new URL("./piper-worker-v3.js",location.href),{type:"module"});
   piperWorker.onmessage=({data})=>{let r=piperRequests.get(data.id);if(!r)return;clearTimeout(r.timer);piperRequests.delete(data.id);data.error?r.reject(Error(data.error)):r.resolve(data.result)};
   piperWorker.onerror=()=>{for(let r of piperRequests.values()){clearTimeout(r.timer);r.reject(Error("Η μηχανή εκφώνησης απέτυχε."))}piperRequests.clear();piperWorker?.terminate();piperWorker=null};
  }
@@ -911,7 +911,7 @@ async function installPiper(language){
   await runtime.addAll(piperRuntime.filter(p=>!p.startsWith("piper-phonemes")).map(p=>new Request(piperKey(p),{cache:"reload"})));
   for(let ext of ["data","wasm"]){
    let r=await fetch(piperPhonemeBase+"."+ext);if(!r.ok)throw Error("HTTP "+r.status);
-   await runtime.put(piperKey("piper-phonemes."+ext),new Response(await r.arrayBuffer(),{headers:{"Content-Type":"application/octet-stream"}}));
+   await runtime.put(piperKey("piper-phonemes."+ext),new Response(await r.arrayBuffer(),{headers:{"Content-Type":ext==="wasm"?"application/wasm":"application/octet-stream"}}));
   }
   let cache=await caches.open("rao-tts-model-v1");
   let base=language==="en"?"https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/low/en_US-lessac-low.onnx":piperBase;

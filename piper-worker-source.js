@@ -8,7 +8,7 @@ ort.env.wasm.wasmPaths = {
   mjs: new URL("ort-wasm-simd-threaded.mjs", base).href,
   wasm: new URL("ort-wasm-simd-threaded.wasm", base).href
 };
-let session, config, currentLanguage;
+let session, config, currentLanguage, phonemeWasm;
 async function init(language="el") {
   if (session && currentLanguage===language) return;
   if(session){await session.release();session=null}
@@ -24,9 +24,16 @@ async function phonemes(text) {
   let resolveIds, rejectIds;
   const ids = new Promise((resolve,reject) => {resolveIds=resolve;rejectIds=reject});
   try {
+    if(!phonemeWasm){
+      const runtime=await caches.open("rao-tts-runtime-v1");
+      const wasm=await runtime.match(new URL("piper-phonemes.wasm",base).href);
+      if(!wasm)throw Error("Missing phonemizer runtime.");
+      phonemeWasm=new Uint8Array(await wasm.arrayBuffer());
+    }
     const module = await createPiperPhonemize({
+      wasmBinary: phonemeWasm,
       print: line => {try {resolveIds(JSON.parse(line).phoneme_ids)} catch(e) {rejectIds(e)}},
-      printErr: line => rejectIds(Error(line)),
+      printErr: line => console.warn(line),
       locateFile: name => new URL(name.endsWith(".wasm") ? "piper-phonemes.wasm" : "piper-phonemes.data", base).href
     });
     module.callMain(["-l",config.espeak.voice,"--input",JSON.stringify([{text}]),"--espeak_data","/espeak-ng-data"]);
