@@ -1,4 +1,4 @@
-const CACHE = "rao-shell-v3-5";
+const CACHE = "rao-shell-v3-6";
 const VOICE_RUNTIME = "rao-voice-runtime-v1";
 const BASE = new URL("./", self.registration.scope);
 const ASSETS = ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "webllm.js", "voice-worker-v2.js"];

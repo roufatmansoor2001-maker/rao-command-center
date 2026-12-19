@@ -150,7 +150,7 @@ const blankDot=()=>({enabled:true,preferences:"",goals:[]});
 const blank=()=>({version:21,tasks:[],notes:[],events:[],ledger:[],riders:[],approvals:[],audit:[],dot:blankDot()});
 let state=blank(), model="", voiceOn=false, recognition=null, busy=false, toastTimer, storageBlocked=false, deviceEngine=null, deviceBusy=false;
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
-const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ς/g,"σ").trim();
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 const euros=n=>new Intl.NumberFormat("el-GR",{style:"currency",currency:"EUR"}).format(n);
 const today=()=>{let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
 const stamp=()=>new Date().toISOString();
@@ -614,6 +614,21 @@ function voiceTextAcceptable(text){
  let pairs=new Map();for(let i=1;i<words.length;i++){let p=words[i-1]+" "+words[i];pairs.set(p,(pairs.get(p)||0)+1)}
  return ![...pairs.values()].some(n=>n>=3&&n*2>=words.length);
 }
+function routeVoiceCommand(text){
+ let s=text.trim().replace(/^(?:jarvis|τζ[άα]ρβις)[\s,.:!]+/iu,"").trim();
+ let n=norm(s).replace(/[.!?;·]+$/g,"").trim();
+ if(/^(?:δειξε|εμφανισε|ποιες ειναι) (?:τις |οι )?(?:ανοιχτες )?εργασιες(?: μου)?$/.test(n))return "εργασίες";
+ if(/^(?:δειξε|εμφανισε) (?:τις )?σημειωσεις(?: μου)?$/.test(n))return "σημειώσεις";
+ if(/^(?:δειξε|εμφανισε) (?:τα )?(?:ραντεβου|ημερολογιο)(?: μου)?$/.test(n))return "ραντεβού";
+ if(["βοηθεια","help","τι μπορω να κανω","ενημερωση dot","πρωινη ενημερωση","dot","daily brief","τι θυμασαι","μνημη","εργασιες","tasks","ανοιχτες εργασιες","σημειωσεις","notes","ραντεβου","ημερολογιο","calendar","οικονομικα","rao","οικονομικα rao","κατασταση","status","κατασταση συστηματος"].includes(n))return n;
+ if(/^(?:θυμησου|προσθεσε εργασια|νεα εργασια|add task|ολοκληρωσε εργασια|κρατησε σημειωση|προσθεσε σημειωση|αναζητησε|προτεινε ενεργεια|συμβουλιο|αναλυση)\s+\S/.test(n))return s;
+ return null;
+}
+function deliverVoiceCommand(text){
+ let command=routeVoiceCommand(text);
+ if(command){$("voiceStatus").textContent="Αναγνωρίστηκε η εντολή.";send(command)}
+ else {$("command").value=text;$("voiceStatus").textContent="Έλεγξε το αναγνωρισμένο κείμενο και πάτησε Αποστολή."}
+}
 async function transcribeRecording(blob){
  let AudioCtx=globalThis.AudioContext||globalThis.webkitAudioContext;
  let OfflineCtx=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
@@ -645,7 +660,7 @@ async function recordWhisper(){
    clearTimeout(voiceTimer);stream.getTracks().forEach(t=>t.stop());voiceRecorder=null;$("mic").textContent="🎙";core("Processing");$("voiceStatus").textContent="Τοπική αναγνώριση…";
    try{
     let text=await transcribeRecording(new Blob(chunks,{type:recorder.mimeType||chunks[0]?.type}));
-    if(text){$("voiceStatus").textContent="Αναγνωρίστηκε η εντολή.";core("Standby");await send(text)}
+    if(text){core("Standby");deliverVoiceCommand(text)}
     else $("voiceStatus").textContent="Δεν αναγνωρίστηκε ομιλία. Δοκίμασε ξανά.";
     core("Standby");
    }catch(e){$("voiceStatus").textContent="Η αναγνώριση απέτυχε. "+e.message;core("Error")}
@@ -691,7 +706,7 @@ $("mic").onclick=async()=>{
  if(voiceOn&&globalThis.speechSynthesis)speechSynthesis.cancel();
  let r=new SpeechRecognition();r.processLocally=true;recognition=r;r.lang="el-GR";r.continuous=false;r.interimResults=false;
  r.onstart=()=>{core("Listening");$("mic").textContent="■";$("voiceStatus").textContent="Ακούω τοπικά…"};
- r.onresult=e=>{let s=e.results[0][0].transcript;if(!voiceTextAcceptable(s)){$("voiceStatus").textContent="Δεν αναγνωρίστηκε καθαρή ομιλία. Δοκίμασε ξανά.";return}$("voiceStatus").textContent="Αναγνωρίστηκε η εντολή.";send(s)};
+ r.onresult=e=>{let s=e.results[0][0].transcript;if(!voiceTextAcceptable(s)){$("voiceStatus").textContent="Δεν αναγνωρίστηκε καθαρή ομιλία. Δοκίμασε ξανά.";return}deliverVoiceCommand(s)};
  r.onerror=e=>{$("voiceStatus").textContent="Η φωνή δεν είναι διαθέσιμη · "+e.error;core("Error")};
  r.onend=()=>{recognition=null;$("mic").textContent="🎙";if($("coreState").textContent==="Listening")core("Standby")};
  try{r.start()}catch(e){recognition=null;core("Error");$("voiceStatus").textContent="Αδυναμία ενεργοποίησης μικροφώνου."}
