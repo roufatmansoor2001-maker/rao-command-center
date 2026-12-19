@@ -1,227 +1,559 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="el">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#090d18">
-<title>Wayne Command Center</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>RAO Command Center · JARVIS</title>
 <style>
-:root{--bg:#090d18;--panel:#111a2b;--panel2:#172238;--gold:#d8ad58;--text:#edf2fa;--muted:#91a0b7;--line:#26344b;--green:#55d6a0}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{padding:24px 20px 18px;border-bottom:1px solid var(--line);background:#0d1422}
-.brand{font-size:12px;letter-spacing:3px;color:var(--gold);font-weight:800}
-h1{font-size:25px;margin:9px 0 4px}
-.sub{color:var(--muted);font-size:13px}
-main{max-width:1100px;margin:auto;padding:20px}
-.section-title{font-size:14px;color:var(--gold);letter-spacing:1.5px;margin:25px 0 12px;font-weight:800}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;min-width:0}
-.stat{font-size:26px;font-weight:800;margin:8px 0}
-.muted{color:var(--muted);font-size:12px}
-.agent{display:flex;align-items:center;gap:12px}
-.symbol{width:39px;height:39px;border-radius:12px;background:#26344b;display:grid;place-items:center;font-size:19px}
-.agent strong{display:block;font-size:14px}
-button{border:0;border-radius:10px;padding:11px 14px;background:var(--gold);color:#17130b;font-weight:800;cursor:pointer}
-button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
-button.danger{background:#542d36;color:#fff}
-input,textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1220;color:var(--text);font:inherit;margin:7px 0 12px}
-textarea{min-height:100px;resize:vertical}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.row input{flex:1;min-width:150px}
-.task{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
-.task:last-child{border:0}
-.task span{overflow-wrap:anywhere}
-.done{text-decoration:line-through;color:var(--muted)}
-.badge{font-size:10px;color:var(--green);border:1px solid #28644e;padding:4px 7px;border-radius:20px}
-footer{text-align:center;color:var(--muted);font-size:11px;padding:30px}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#25344a;padding:12px 18px;border-radius:10px;display:none;z-index:10}
-@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}main{padding:30px}}
+:root{color-scheme:dark;--bg:#060d18;--panel:#0d192a;--panel2:#101f33;--line:#22374c;--cyan:#5be3ff;--blue:#77baff;--text:#e9f4ff;--muted:#9db0c6;--green:#73e2c4;--red:#ff9caa;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0%,#132b46 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}button{cursor:pointer;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 15px}button:hover{border-color:var(--cyan)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}button.primary{background:var(--cyan);color:#061521;font-weight:750;border-color:transparent}button:disabled{opacity:.5;cursor:default}
+input,textarea,select{background:#081321;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 12px;width:100%;min-width:0}textarea{resize:vertical;min-height:76px}label{display:block;color:var(--muted);font-size:13px;margin:6px 0}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,4vw,42px);line-height:1.13;letter-spacing:-.04em}h2{font-size:22px;letter-spacing:-.025em}h3{font-size:16px}.muted{color:var(--muted);font-size:13px}.eyebrow{font-size:10px;font-weight:750;letter-spacing:.18em;color:var(--cyan);text-transform:uppercase}.shell{max-width:1440px;margin:auto;display:grid;grid-template-columns:235px minmax(0,1fr);min-height:100vh}
+aside{border-right:1px solid var(--line);padding:26px 15px;background:#08121fe8;position:sticky;top:0;height:100vh;overflow:auto}.brand{padding:0 10px 24px;border-bottom:1px solid var(--line)}.brand strong{display:block;font-size:19px;letter-spacing:.02em}.brand small{color:var(--muted);font-size:10px;letter-spacing:.13em}.nav{display:grid;gap:6px;margin-top:22px}.nav button{text-align:left;border-color:transparent;background:transparent;color:var(--muted);display:flex;align-items:center;gap:11px}.nav button.active{background:#122c42;color:var(--cyan);border-color:#27516a}.nav svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;flex:none}.sidefoot{margin:25px 10px;color:var(--muted);font-size:12px}
+main{padding:clamp(16px,3vw,42px);min-width:0}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:25px}.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:30px;padding:5px 10px;font-size:11px;color:var(--muted);white-space:nowrap}.dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px #5be3ff70}.panel{background:linear-gradient(145deg,#102037,#0c1727);border:1px solid var(--line);border-radius:var(--radius);padding:20px;min-width:0}.hero{position:relative;overflow:hidden;background:radial-gradient(ellipse at 73% 48%,#13354f 0%,#0b192c 46%,#0b1626 100%);display:grid;grid-template-columns:1fr minmax(220px,43%);align-items:center;min-height:240px;padding:24px}.hero:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#68cfff09 1px,transparent 1px),linear-gradient(90deg,#68cfff09 1px,transparent 1px);background-size:27px 27px}.hero-copy,.corewrap{position:relative}.hero-copy p{color:var(--muted);margin:10px 0}.corewrap{width:100%;max-width:370px;justify-self:center;aspect-ratio:1}.corewrap svg{width:100%;height:100%;overflow:visible}.core-light{animation:breathe 5s ease-in-out infinite;transform-origin:160px 160px}.hero[data-state="Listening"] .core-light,.hero[data-state="Processing"] .core-light{animation-duration:1s}.hero[data-state="Responding"] .core-light{animation-duration:1.7s}.hero[data-state="Error"] .core-light{animation:none;opacity:.5}@keyframes breathe{50%{opacity:.68}}.core-caption{position:absolute;bottom:2%;left:0;right:0;text-align:center;color:var(--cyan);font-size:9px;letter-spacing:.22em}
+.section{margin-top:22px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.metric{font-size:clamp(21px,3vw,31px);font-weight:750;letter-spacing:-.04em;margin:4px 0}.stack{display:grid;gap:10px}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{min-width:0}.grow{flex:1}.desk{margin-top:14px}.chat{max-height:300px;overflow:auto;display:grid;gap:9px;margin:10px 0}.bubble{padding:10px 13px;border-radius:12px;background:#11263b;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.user{background:#173651;margin-left:10%}.bubble small{display:block;color:var(--cyan);font-size:10px;letter-spacing:.1em;margin-bottom:3px}.bubble.user small{color:var(--blue)}.record{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.record:last-child{border:0}.record button{padding:6px 9px;font-size:12px}.record .actions{display:flex;gap:5px;flex-shrink:0}.done{text-decoration:line-through;color:var(--muted)}.agent{display:flex;gap:10px;align-items:center}.agentmark{width:36px;height:36px;border:1px solid #32627c;border-radius:12px;display:grid;place-items:center;color:var(--cyan);font-weight:800;background:#102d40;flex:none}.notice{border-left:2px solid var(--blue);padding:8px 12px;background:#10243a;color:var(--muted);font-size:13px}.warn{color:var(--red)}.fieldgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.empty{color:var(--muted);padding:9px 0;font-size:13px}.hidden,[hidden]{display:none!important}.statusline{margin:9px 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.toast{position:fixed;bottom:16px;right:16px;z-index:5;max-width:calc(100vw - 32px);background:#17314a;border:1px solid #37627b;padding:12px 16px;border-radius:12px;box-shadow:0 8px 30px #0007}.mobilebrand{display:none}footer{margin-top:26px;color:var(--muted);font-size:11px}
+@media(max-width:850px){.shell{grid-template-columns:1fr}aside{height:auto;position:static;border-right:0;border-bottom:1px solid var(--line);padding:12px 14px}.brand,.sidefoot{display:none}.mobilebrand{display:block;font-weight:750;letter-spacing:.06em}.nav{display:flex;overflow:auto;margin-top:8px;gap:4px}.nav button{white-space:nowrap;padding:8px 10px;font-size:12px}.nav svg{width:15px;height:15px}main{padding:16px}.top{margin-bottom:15px}}
+@media(max-width:540px){.hero{grid-template-columns:1fr minmax(110px,36%);min-height:170px;padding:15px}.hero h1{font-size:24px}.hero-copy p{font-size:12px}.grid,.two{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:14px}.fieldgrid{grid-template-columns:1fr}.top .pill{white-space:normal}.core-caption{font-size:7px}.desk .row{flex-wrap:nowrap}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header>
- <div class="brand">🦇 WAYNE COMMAND</div>
- <h1>Command Center</h1>
- <div class="sub">Your personal operations dashboard</div>
-</header>
+<div class="shell">
+<aside>
+ <div class="brand"><div class="eyebrow">Command system</div><strong>RAO COMMAND</strong><small>PERSONAL INTELLIGENCE</small></div>
+ <div class="mobilebrand">🔷 RAO COMMAND CENTER</div>
+ <nav class="nav" id="nav" aria-label="Κύρια πλοήγηση"></nav>
+ <div class="sidefoot">Τοπικό περιβάλλον<br>Έλεγχος από τον χρήστη</div>
+</aside>
 <main>
- <div class="row" style="justify-content:space-between">
-  <div><div class="muted">ΚΑΛΩΣ ΗΡΘΕΣ</div><strong>Κέντρο Επιχειρήσεων</strong></div>
-  <span class="badge">SYSTEM ONLINE</span>
- </div>
-
- <div class="section-title">OVERVIEW</div>
- <div class="grid">
-  <div class="card"><div class="muted">ΕΡΓΑΣΙΕΣ</div><div class="stat" id="taskCount">0</div><div class="muted">Καταγεγραμμένες εργασίες</div></div>
-  <div class="card"><div class="muted">ΟΛΟΚΛΗΡΩΜΕΝΕΣ</div><div class="stat" id="doneCount">0</div><div class="muted">Εργασίες που ολοκληρώθηκαν</div></div>
-  <div class="card"><div class="muted">ΣΗΜΕΙΩΣΕΙΣ</div><div class="stat" id="noteCount">0</div><div class="muted">Αποθηκευμένες σημειώσεις</div></div>
- </div>
-
- <div class="section-title">AI COMMAND TEAM</div>
- <div class="grid">
-  <div class="card agent"><div class="symbol">🧠</div><div><strong>JARVIS CORE</strong><div class="muted">Κεντρικός συντονιστής</div></div></div>
-  <div class="card agent"><div class="symbol">💬</div><div><strong>CHATGPT</strong><div class="muted">Ανάλυση και δημιουργία</div></div></div>
-  <div class="card agent"><div class="symbol">✦</div><div><strong>CLAUDE</strong><div class="muted">Έρευνα και συλλογισμός</div></div></div>
-  <div class="card agent"><div class="symbol">📊</div><div><strong>FINANCE AGENT</strong><div class="muted">Οικονομική οργάνωση</div></div></div>
-  <div class="card agent"><div class="symbol">🚚</div><div><strong>LOGISTICS AGENT</strong><div class="muted">Λειτουργίες και στόλος</div></div></div>
-  <div class="card agent"><div class="symbol">🔎</div><div><strong>RESEARCH AGENT</strong><div class="muted">Έρευνα και στρατηγική</div></div></div>
- </div>
-
- <div class="section-title">TASK MANAGER</div>
- <div class="card">
-  <form id="taskForm">
-   <label class="muted" for="taskInput">ΝΕΑ ΕΡΓΑΣΙΑ</label>
-   <div class="row"><input id="taskInput" placeholder="Γράψε μια εργασία..." required><button>Προσθήκη</button></div>
-  </form>
-  <div id="tasks"></div>
- </div>
-
- <div class="section-title">SHARED KNOWLEDGE</div>
- <div class="card">
-  <label class="muted" for="noteInput">ΠΡΟΣΩΠΙΚΕΣ ΣΗΜΕΙΩΣΕΙΣ</label>
-  <textarea id="noteInput" placeholder="Κατέγραψε ιδέες, αποφάσεις και πληροφορίες..."></textarea>
-  <button id="saveNote">Αποθήκευση σημείωσης</button>
-  <div id="notes" style="margin-top:15px"></div>
- </div>
-
- <div class="section-title">BACKUP & RESTORE</div>
- <div class="card">
-  <strong>Αντίγραφο ασφαλείας δεδομένων</strong>
-  <p class="muted">Εξαγωγή εργασιών και σημειώσεων σε αρχείο JSON ή επαναφορά από προηγούμενο αντίγραφο.</p>
-  <div class="row">
-   <button id="exportBackup">⬇ Εξαγωγή Backup</button>
-   <button class="secondary" id="importButton">⬆ Επαναφορά Backup</button>
+ <div class="top"><div><div class="eyebrow">Personal command center</div><div class="muted" id="dateNow"></div></div><span class="pill"><span class="dot"></span><span id="connection">Τοπική λειτουργία</span></span></div>
+ <section id="home" class="view">
+  <div class="hero" id="hero" data-state="Standby">
+   <div class="hero-copy"><div class="eyebrow">JARVIS · Master Core</div><h1>Στη διάθεσή σου.</h1><p>Προσωπικός βοηθός για την καθημερινότητα, τη δουλειά και τη RAO Logistics.</p><span class="pill"><span class="dot"></span><span id="coreState">Standby</span></span></div>
+   <div class="corewrap"><svg id="core" viewBox="0 0 320 320" role="img" aria-label="Αφηρημένος φωτεινός πυρήνας JARVIS"></svg><div class="core-caption">JARVIS CORE</div></div>
   </div>
-  <input id="importFile" type="file" accept=".json,application/json" hidden>
-  <p class="muted">Το backup αποθηκεύεται στη συσκευή σου. Δεν αποστέλλεται σε εξωτερικό server.</p>
- </div>
-
- <div class="section-title">APPROVAL CENTER</div>
- <div class="card">
-  <div class="agent"><div class="symbol">🔐</div><div><strong>Human Approval Required</strong><div class="muted">Καμία δεσμευτική ενέργεια χωρίς έγκριση.</div></div></div>
-  <p class="muted">Οι πληρωμές, μεταφορές, αποστολές μηνυμάτων και εξωτερικές ενέργειες απαιτούν δική σου ρητή επιβεβαίωση.</p>
- </div>
-
- <div class="section-title">SYSTEM STATUS</div>
- <div class="card">
-  <div class="task"><span>Dashboard</span><span class="badge">ACTIVE</span></div>
-  <div class="task"><span>Local storage</span><span class="badge">ACTIVE</span></div>
-  <div class="task"><span>Backup & Restore</span><span class="badge">ACTIVE</span></div>
-  <div class="task"><span>AI API connections</span><span class="muted">NOT CONFIGURED</span></div>
-  <div class="task"><span>Automations</span><span class="muted">NOT CONFIGURED</span></div>
-  <p class="muted">Οι σημειώσεις και οι εργασίες αποθηκεύονται τοπικά σε αυτή τη συσκευή. Δεν υπάρχει ακόμη κοινή μνήμη ChatGPT–Claude.</p>
- </div>
+  <div class="panel desk"><div class="sectionhead"><div><div class="eyebrow">Command desk</div><h2>Μίλησε στον JARVIS</h2></div></div>
+   <div class="chat" id="chat" aria-live="polite"></div>
+   <form id="commandForm"><label for="command">Γράψε την εντολή σου</label><div class="row"><input class="grow" id="command" placeholder="Π.χ. πρόσθεσε εργασία να μιλήσω με τον λογιστή" maxlength="4000" required><button type="button" id="mic" aria-label="Ενεργοποίηση μικροφώνου">🎙</button><button class="primary">Αποστολή</button></div></form>
+   <div class="row"><button id="speakToggle" type="button">🔊 Φωνή off</button><button id="installSpeech" type="button" hidden>Εγκατάσταση ελληνικής φωνής</button><button id="help" type="button">Βοήθεια</button></div>
+   <div class="statusline" id="voiceStatus">Η φωνή εξαρτάται από τον browser και την άδεια μικροφώνου.</div>
+  </div>
+  <div class="section panel"><div class="sectionhead"><div><div class="eyebrow">JARVIS Dot</div><h2>Πρωινή εικόνα και προτεραιότητες</h2></div><button data-go="dot">Άνοιγμα Dot</button></div><div id="homeBrief" class="statusline"></div></div>
+  <div class="section"><div class="sectionhead"><h2>Η εικόνα σου</h2><button data-go="work">Workbench</button></div><div class="grid metrics" id="overview"></div></div>
+  <div class="section panel"><div class="sectionhead"><h2>Προτεραιότητες</h2></div><div id="priorities"></div></div>
+ </section>
+ <section id="dot" class="view" hidden>
+  <div class="eyebrow">Personal assistant</div><h1>JARVIS Dot</h1>
+  <p class="notice section">Παρακολουθεί τους τοπικούς στόχους και τις προθεσμίες όσο η εφαρμογή είναι ανοιχτή. Οι προτάσεις χρειάζονται τη δική σου έγκριση για καταχώριση εργασίας.</p>
+  <div class="section panel"><div class="sectionhead"><h2>Ενεργές ειδοποιήσεις</h2><button id="reviewDot">Έλεγχος τώρα</button></div><div id="dotBrief"></div>
+   <label><input id="dotEnabled" type="checkbox" style="width:auto"> Αυτόματος έλεγχος όσο είναι ανοιχτή η εφαρμογή</label>
+   <button id="dotNotify">Ειδοποιήσεις συσκευής</button><div id="notifyStatus" class="statusline"></div></div>
+  <div class="section panel"><h2>Στόχοι με επανέλεγχο</h2><form id="goalForm">
+   <label for="goalText">Στόχος</label><input id="goalText" required maxlength="500">
+   <label for="goalInterval">Συχνότητα επανελέγχου</label><select id="goalInterval"><option value="1">Καθημερινά</option><option value="7">Εβδομαδιαία</option><option value="30">Κάθε 30 ημέρες</option></select>
+   <button class="primary">Προσθήκη στόχου</button></form><div id="goalList"></div>
+   <form id="dotPlanForm" hidden><label for="dotPlan">Προτεινόμενο επόμενο βήμα</label><textarea id="dotPlan" required maxlength="500"></textarea><button class="primary">Αποστολή για έγκριση</button></form></div>
+  <div class="section panel"><h2>Προτιμήσεις και οδηγίες</h2><p class="muted">Αποθηκεύονται τοπικά και χρησιμοποιούνται ως πλαίσιο στις απαντήσεις του μοντέλου.</p>
+   <form id="preferenceForm"><label for="preferences">Πώς θέλεις να δουλεύει ο JARVIS</label><textarea id="preferences" maxlength="4000"></textarea><button class="primary">Αποθήκευση</button></form>
+   <label for="dotFile">Εισαγωγή τοπικού κειμένου στη μνήμη</label><input id="dotFile" type="file" accept=".txt,.md,.csv,text/plain,text/markdown,text/csv">
+   <p class="muted">Έως 10.000 χαρακτήρες ανά αρχείο. Το κείμενο αποθηκεύεται στον browser.</p></div>
+ </section>
+ <section id="work" class="view" hidden>
+  <div class="eyebrow">Personal workspace</div><h1>Workbench</h1>
+  <div class="section two">
+   <div class="panel"><h2>Εργασίες</h2><form id="taskForm"><label for="taskText">Νέα εργασία</label><input id="taskText" required maxlength="500"><label for="taskDate">Προθεσμία (προαιρετικά)</label><input id="taskDate" type="date"><button class="primary">Προσθήκη</button></form><div id="taskList"></div></div>
+   <div class="panel"><h2>Ραντεβού</h2><form id="eventForm"><label for="eventText">Τίτλος</label><input id="eventText" required maxlength="500"><label for="eventDate">Ημερομηνία και ώρα</label><input id="eventDate" type="datetime-local" required><button class="primary">Καταχώριση</button></form><div id="eventList"></div></div>
+  </div>
+  <div class="section panel"><h2>Σημειώσεις και γνώση</h2><form id="noteForm"><label for="noteText">Νέα σημείωση</label><textarea id="noteText" required maxlength="10000"></textarea><button class="primary">Αποθήκευση</button></form><div id="noteList"></div></div>
+ </section>
+ <section id="rao" class="view" hidden>
+  <div class="eyebrow">Supply chain partners</div><h1>RAO Logistics</h1>
+  <p class="notice section">Χειροκίνητες τοπικές εγγραφές. Οι υπολογισμοί είναι ενδεικτικοί και χρειάζονται συμφωνία με τα παραστατικά. Μην καταχωρίζεις ευαίσθητα στοιχεία σε κοινόχρηστη συσκευή.</p>
+  <div class="section grid metrics" id="financeMetrics"></div>
+  <div class="section two">
+   <div class="panel"><h2>Οικονομικές εγγραφές</h2><form id="ledgerForm">
+    <label for="ledgerText">Περιγραφή</label><input id="ledgerText" required maxlength="300">
+    <label for="ledgerKind">Κατηγορία</label><select id="ledgerKind"><option value="income">Έσοδο</option><option value="expense">Έξοδο</option><option value="due">Υποχρέωση</option></select>
+    <div class="fieldgrid"><div><label for="ledgerAmount">Καθαρή αξία (€)</label><input id="ledgerAmount" type="number" min="0" step=".01" required></div><div><label for="ledgerVat">ΦΠΑ (%)</label><input id="ledgerVat" type="number" min="0" max="100" step=".01" value="0" required></div></div>
+    <label for="ledgerDate">Ημερομηνία</label><input id="ledgerDate" type="date" required><button class="primary">Καταχώριση</button>
+   </form><div id="ledgerList"></div></div>
+   <div class="panel"><h2>Διανομείς</h2><form id="riderForm">
+    <label for="riderName">Κωδικός / όνομα</label><input id="riderName" required maxlength="150">
+    <div class="fieldgrid"><div><label for="riderTurn">Τζίρος (€)</label><input id="riderTurn" type="number" min="0" step=".01" required></div><div><label for="riderRate">Προμήθεια RAO (%)</label><input id="riderRate" type="number" min="0" max="100" step=".01" required></div>
+    <div><label for="riderDue">Οφειλή ταμείου (€)</label><input id="riderDue" type="number" min="0" step=".01" value="0" required></div><div><label for="riderTips">Tips (€)</label><input id="riderTips" type="number" min="0" step=".01" value="0" required></div></div>
+    <button class="primary">Καταχώριση</button>
+   </form><p class="muted">Προμήθεια = τζίρος × ποσοστό. Υπόλοιπο = τζίρος − προμήθεια − οφειλή ταμείου. Tips χωριστά.</p><div id="riderList"></div></div>
+  </div>
+ </section>
+ <section id="council" class="view" hidden>
+  <div class="eyebrow">Specialist team</div><h1>AI Council</h1><p class="notice section">Οι τοπικοί έλεγχοι λειτουργούν με κανόνες. Για απαντήσεις από μοντέλο χρειάζεται προαιρετική σύνδεση με τοπικό Ollama. ChatGPT και Claude παραμένουν μη συνδεδεμένα.</p>
+  <div class="section grid" id="agents"></div>
+  <div class="section panel"><h2>Συμβούλιο ειδικών</h2><form id="councilForm"><label for="mission">Θέμα προς ανάλυση</label><textarea id="mission" required maxlength="6000"></textarea><label for="role">Ειδικότητα</label><select id="role"></select><div class="row"><button class="primary">Ανάλυση</button><button type="button" id="teamRun">Ανάλυση ομάδας</button></div></form><div id="councilOutput" class="statusline" aria-live="polite"></div></div>
+ </section>
+ <section id="approvals" class="view" hidden>
+  <div class="eyebrow">Human control</div><h1>Εγκρίσεις</h1>
+  <p class="notice section">Η έγκριση καταγράφεται τοπικά. Δεν εκτελεί πληρωμές, κλήσεις, αγορές ή αποστολές.</p>
+  <div class="section panel"><form id="approvalForm"><label for="approvalText">Πρόταση ενέργειας</label><textarea id="approvalText" required maxlength="4000"></textarea><button class="primary">Προσθήκη στην ουρά</button></form><div id="approvalList"></div></div>
+ </section>
+ <section id="settings" class="view" hidden>
+  <div class="eyebrow">System control</div><h1>Ασφάλεια & Ρυθμίσεις</h1>
+  <div class="section panel"><h2>Offline JARVIS</h2>
+   <p class="muted">Εγκατάστησε την εφαρμογή στην αρχική οθόνη. Η πρώτη επίσκεψη χρειάζεται σύνδεση. Το μοντέλο κατεβαίνει μόνο όταν το επιλέξεις και εκτελείται στη συσκευή με WebGPU.</p>
+   <div id="offlineStatus" class="statusline" aria-live="polite">Έλεγχος offline αποθήκευσης…</div>
+   <label for="deviceModel">Τοπικό μοντέλο στη συσκευή</label><select id="deviceModel"></select>
+   <div class="row"><button id="loadDevice" class="primary">Φόρτωση offline</button><button id="downloadDevice">Λήψη μοντέλου</button><button id="unloadDevice">Αποφόρτωση</button></div>
+   <div id="deviceStatus" class="statusline" aria-live="polite">Δεν έχει φορτωθεί μοντέλο. Η λήψη μπορεί να απαιτεί εκατοντάδες MB ή περισσότερα.</div>
+   <p class="muted">Η συμβατότητα WebGPU και η διαθέσιμη μνήμη εξαρτώνται από τη συσκευή. Ο browser μπορεί να διαγράψει προσωρινή αποθήκευση. Η φωνή λειτουργεί μόνο με διαθέσιμη τοπική αναγνώριση και φωνή.</p>
+  </div>
+  <div class="section panel"><h2>Τοπικό μοντέλο</h2><p class="muted">Προαιρετική σύνδεση με Ollama στον ίδιο υπολογιστή. Το μοντέλο πρέπει να είναι ήδη εγκατεστημένο. Η λειτουργία δεν περιλαμβάνει συνδρομή ή κλήσεις σε πληρωμένα API.</p>
+   <form id="modelForm"><label for="modelName">Όνομα εγκατεστημένου μοντέλου</label><input id="modelName" placeholder="Όνομα από ollama list" required maxlength="120"><button class="primary">Έλεγχος σύνδεσης</button><button type="button" id="disconnect">Αποσύνδεση</button></form>
+   <div id="modelStatus" class="statusline">Μη συνδεδεμένο. Η σύνδεση επιτρέπεται μόνο στο 127.0.0.1:11434.</div>
+  </div>
+  <div class="section panel"><h2>Αντίγραφα ασφαλείας</h2><p class="muted">Τα δεδομένα μένουν στον συγκεκριμένο browser. Η εξαγωγή περιέχει τις εγγραφές σου. Φύλαξέ τη ιδιωτικά.</p>
+   <div class="row"><button id="export" class="primary">Εξαγωγή JSON</button><button id="restore">Επαναφορά JSON</button></div><input hidden type="file" id="importFile" accept=".json,application/json">
+  </div>
+  <div class="section panel"><h2>Καταγραφή ενεργειών</h2><div id="auditList"></div></div>
+  <div class="section panel"><h2>Κατάσταση συστήματος</h2><div class="record">Αποθήκευση <span class="pill" id="storageStatus">Τοπική</span></div><div class="record">ChatGPT / Claude <span class="pill">Μη συνδεδεμένα</span></div><div class="record">Συγχρονισμός συσκευών <span class="pill">Μη διαθέσιμος</span></div><div class="record">Εξωτερικές ενέργειες <span class="pill">Απενεργοποιημένες</span></div></div>
+ </section>
+ <footer>RAO COMMAND CENTER · Local prototype · v2.1</footer>
 </main>
-<footer>WAYNE COMMAND CENTER · VERSION 1.1 · BUILT FOR CONTROL</footer>
-<div id="toast"></div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
 <script>
+"use strict";
 const $=id=>document.getElementById(id);
-const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
-let tasks=load("wayne_tasks",[]);
-let notes=load("wayne_notes",[]);
-
-function save(){
- localStorage.setItem("wayne_tasks",JSON.stringify(tasks));
- localStorage.setItem("wayne_notes",JSON.stringify(notes));
+const KEY="rao_command_v21";
+const blankDot=()=>({enabled:true,preferences:"",goals:[]});
+const blank=()=>({version:21,tasks:[],notes:[],events:[],ledger:[],riders:[],approvals:[],audit:[],dot:blankDot()});
+let state=blank(), model="", voiceOn=false, recognition=null, busy=false, toastTimer, storageBlocked=false, deviceEngine=null, deviceBusy=false;
+const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ς/g,"σ").trim();
+const euros=n=>new Intl.NumberFormat("el-GR",{style:"currency",currency:"EUR"}).format(n);
+const today=()=>{let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
+const stamp=()=>new Date().toISOString();
+const el=(tag,txt,cls)=>{let n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
+function toast(s){$("toast").textContent=s;$("toast").hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").hidden=true,3200)}
+function log(action){state.audit.unshift({id:uid(),text:action,date:stamp()});state.audit=state.audit.slice(0,300)}
+function persist(){if(storageBlocked){$("storageStatus").textContent="Προστατευμένη";toast("Η αποθήκευση προστατεύεται λόγω μη έγκυρων παλιών δεδομένων.");return false}try{localStorage.setItem(KEY,JSON.stringify(state));$("storageStatus").textContent="Τοπική"}catch(e){$("storageStatus").textContent="Σφάλμα";toast("Αποτυχία αποθήκευσης. Κάνε εξαγωγή αντιγράφου.");return false}return true}
+function changed(action){log(action);persist();render()}
+function valid(s){
+ if(!s||s.version!==21)return false;
+ let str=(v,max=10000)=>typeof v==="string"&&v.length<=max, num=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0;
+ let tests={tasks:x=>str(x.text,500)&&typeof x.done==="boolean"&&str(x.date,30),notes:x=>str(x.text),events:x=>str(x.text,500)&&str(x.date,40),ledger:x=>str(x.text,300)&&["income","expense","due"].includes(x.kind)&&num(x.amount)&&num(x.vat)&&x.vat<=100&&str(x.date,30),riders:x=>str(x.text,150)&&num(x.turn)&&num(x.rate)&&x.rate<=100&&num(x.due)&&num(x.tips),approvals:x=>str(x.text,4000)&&["pending","approved","rejected"].includes(x.status),audit:x=>str(x.text,500)&&str(x.date,40)};
+ if(!Array.isArray(s.approvals)||s.approvals.some(a=>!a||(a.taskText!==undefined&&!str(a.taskText,500))))return false;
+ let dot=s.dot;
+ if(dot!==undefined&&(!dot||typeof dot.enabled!=="boolean"||(dot.notify!==undefined&&typeof dot.notify!=="boolean")||!str(dot.preferences,4000)||!Array.isArray(dot.goals)||dot.goals.length>10000||!dot.goals.every(g=>g&&str(g.id,200)&&str(g.text,500)&&[1,7,30].includes(g.interval)&&typeof g.nextReview==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(g.nextReview))))return false;
+ return Object.entries(tests).every(([k,test])=>Array.isArray(s[k])&&s[k].length<=10000&&s[k].every(x=>x&&str(x.id,200)&&test(x)));
 }
-function toast(msg){
- $("toast").textContent=msg;
- $("toast").style.display="block";
- setTimeout(()=>$("toast").style.display="none",2500);
+function migrate(){
+ try{let raw=localStorage.getItem(KEY);if(raw){let parsed=JSON.parse(raw);if(valid(parsed)){state=parsed;state.dot ||= blankDot();return}storageBlocked=true;$("storageStatus").textContent="Προστατευμένη";toast("Τα τοπικά δεδομένα χρειάζονται έλεγχο. Δεν αντικαταστάθηκαν.");return}
+ let seenT=new Set(),seenN=new Set();
+ for(let key of ["rao_tasks","wayne_tasks"]){let a=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(a))for(let t of a){if(t&&typeof t.text==="string"&&typeof t.done==="boolean"&&t.text.length<=500&&!seenT.has(t.text)){seenT.add(t.text);state.tasks.push({id:uid(),text:t.text,done:t.done,date:""})}}}
+ for(let key of ["rao_notes","wayne_notes"]){let a=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(a))for(let n of a){let t=typeof n==="string"?n:n?.text;if(typeof t==="string"&&t.length<=10000&&!seenN.has(t)){seenN.add(t);state.notes.push({id:uid(),text:t})}}}
+ if(state.tasks.length||state.notes.length){log("Μεταφορά παλιών εργασιών και σημειώσεων");persist()}
+ }catch(e){storageBlocked=true;$("storageStatus").textContent="Προστατευμένη";toast("Δεν ολοκληρώθηκε η ανάγνωση τοπικών δεδομένων.")}
 }
+const pages=[["home","JARVIS","M12 2 3 7v10l9 5 9-5V7z M12 7v10 M7 12h10"],["work","Workbench","M4 5h16v15H4z M8 9h8 M8 13h8 M8 17h5"],["rao","RAO Logistics","M3 8l9-5 9 5v12H3z M8 20v-7h8v7"],["council","AI Council","M12 3l8 5v8l-8 5-8-5V8z M8 12h8 M12 8v8"],["approvals","Εγκρίσεις","M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z M8 12l3 3 5-6"],["settings","Συσκευή","M4 7h16 M4 12h16 M4 17h16 M8 4v6 M15 9v6 M10 14v6"]];
+pages.splice(1,0,["dot","JARVIS Dot","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 8v4l3 2"]);
+function go(id){if(!pages.some(p=>p[0]===id))return;document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!==id);document.querySelectorAll("#nav button").forEach(b=>{b.classList.toggle("active",b.dataset.go===id);b.setAttribute("aria-current",b.dataset.go===id?"page":"false")});window.scrollTo(0,0)}
+for(let [id,name,path] of pages){let b=el("button");b.dataset.go=id;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';b.append(document.createTextNode(name));$("nav").append(b)}
+document.addEventListener("click",e=>{let b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
+function drawCore(){
+ let s=$("core"), svg='<defs><radialGradient id="orb"><stop stop-color="#e1fbff"/><stop offset=".18" stop-color="#6deaff"/><stop offset=".48" stop-color="#1677af"/><stop offset=".8" stop-color="#0b365b"/><stop offset="1" stop-color="#0d2943" stop-opacity=".2"/></radialGradient><filter id="glow"><feGaussianBlur stdDeviation="3"/></filter></defs>';
+ for(let i=0;i<36;i++){let a=i*Math.PI/18;let x=160+142*Math.cos(a),y=160+142*Math.sin(a),x2=160+84*Math.cos(a+.2),y2=160+84*Math.sin(a+.2);svg+='<path d="M'+x+' '+y+' Q'+(160+118*Math.cos(a-.25))+' '+(160+118*Math.sin(a-.25))+' '+x2+' '+y2+'" fill="none" stroke="#52caff" stroke-opacity="'+(.16+(i%4)*.06)+'" stroke-width="1"/>';if(i%3===0)svg+='<circle cx="'+x+'" cy="'+y+'" r="2" fill="#6fe8ff" opacity=".7"/>'}
+ svg+='<circle class="core-light" cx="160" cy="160" r="80" fill="#23bfff" opacity=".3" filter="url(#glow)"/><circle cx="160" cy="160" r="73" fill="url(#orb)" stroke="#59d7ff" stroke-width="1"/>';
+ for(let i=0;i<8;i++){let r=15+i*10;svg+='<circle cx="160" cy="160" r="'+r+'" fill="none" stroke="#8beaff" stroke-opacity="'+(.2+i*.045)+'" stroke-width="1" stroke-dasharray="'+(i%2?"3 4":"none")+'"/>'}
+ for(let i=0;i<7;i++){let rx=9+i*9;svg+='<ellipse cx="160" cy="160" rx="'+rx+'" ry="71" fill="none" stroke="#91eaff" stroke-opacity=".22"/><ellipse cx="160" cy="160" rx="71" ry="'+rx+'" fill="none" stroke="#91eaff" stroke-opacity=".18"/>'}
+ svg+='<circle class="core-light" cx="160" cy="160" r="9" fill="#dbfbff"/>';s.innerHTML=svg;
+}
+function core(s){$("hero").dataset.state=s;$("coreState").textContent=s}
+function bubble(who,text){let b=el("div",undefined,"bubble "+(who==="Εσύ"?"user":""));b.append(el("small",who),document.createTextNode(text));$("chat").append(b);while($("chat").children.length>24)$("chat").firstChild.remove();$("chat").scrollTop=$("chat").scrollHeight}
+function localGreekVoice(){return globalThis.speechSynthesis?.getVoices().find(v=>v.localService&&/^el(?:-|_)/i.test(v.lang))}
+function speak(text){if(!voiceOn||!globalThis.speechSynthesis)return;try{
+ let voice=localGreekVoice();if(!voice){$("voiceStatus").textContent="Δεν βρέθηκε τοπική ελληνική φωνή.";return}
+ speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang="el-GR";u.voice=voice;u.onstart=()=>core("Responding");u.onend=()=>core("Standby");u.onerror=()=>core("Error");speechSynthesis.speak(u)
+}catch{core("Error")}}
+function reply(s){bubble("JARVIS",s);core("Standby");speak(s)}
+function listInto(id,arr,format,actions){let root=$(id);root.replaceChildren();if(!arr.length){root.append(el("div","Δεν υπάρχουν εγγραφές.","empty"));return}
+ for(let x of arr){let row=el("div",undefined,"record"),content=el("div",undefined,x.done?"done grow":"grow");content.textContent=format(x);row.append(content);if(actions){let a=el("div",undefined,"actions");for(let [label,fn] of actions){let b=el("button",label);b.type="button";b.onclick=()=>fn(x);a.append(b)}row.append(a)}root.append(row)}
+}
+const removeFrom=k=>x=>{if(!confirm("Να διαγραφεί η εγγραφή;"))return;state[k]=state[k].filter(y=>y.id!==x.id);changed("Διαγραφή από "+k)};
+const toggleTask=x=>{x.done=!x.done;changed("Αλλαγή κατάστασης εργασίας")};
+function metrics(){
+ let sum=k=>state.ledger.filter(x=>x.kind===k).reduce((a,x)=>a+x.amount,0);
+ return {income:sum("income"),expense:sum("expense"),due:sum("due")};
+}
+function cards(id,items){let root=$(id);root.replaceChildren();for(let [label,value,sub] of items){let c=el("div",undefined,"panel");c.append(el("div",label,"eyebrow"),el("div",value,"metric"),el("div",sub,"muted"));root.append(c)}}
+const roles=[
+ ["JARVIS","J","Συντονισμός και σύνοψη"],
+ ["STRATEGOS","S","Στρατηγική και επιλογές"],
+ ["DEVIL’S ADVOCATE","D","Αντίλογος και νομικοί κίνδυνοι"],
+ ["TAX EATER","T","Φορολογικά και ΕΦΚΑ"],
+ ["MONEY MANAGER","M","Ταμειακή εικόνα και υποχρεώσεις"],
+ ["PROFIT HUNTER","P","Κόστος και περιθώρια"],
+ ["SECURITY","S","Έλεγχος εγκρίσεων και ιδιωτικότητα"]
+];
 function render(){
- $("taskCount").textContent=tasks.length;
- $("doneCount").textContent=tasks.filter(t=>t.done).length;
- $("noteCount").textContent=notes.length;
- $("tasks").innerHTML="";
- tasks.forEach((t,i)=>{
-  const div=document.createElement("div");div.className="task";
-  const span=document.createElement("span");span.textContent=t.text;
-  if(t.done)span.className="done";
-  const controls=document.createElement("div");controls.className="row";
-  const toggle=document.createElement("button");
-  toggle.className="secondary";toggle.textContent=t.done?"↩":"✓";
-  toggle.onclick=()=>{tasks[i].done=!tasks[i].done;save();render()};
-  const del=document.createElement("button");
-  del.className="danger";del.textContent="×";
-  del.onclick=()=>{tasks.splice(i,1);save();render()};
-  controls.append(toggle,del);div.append(span,controls);
-  $("tasks").append(div);
- });
- $("notes").innerHTML="";
- notes.forEach((n,i)=>{
-  const div=document.createElement("div");div.className="task";
-  const span=document.createElement("span");span.textContent=n;
-  const del=document.createElement("button");
-  del.className="danger";del.textContent="×";
-  del.onclick=()=>{notes.splice(i,1);save();render()};
-  div.append(span,del);$("notes").append(div);
+ renderDot();
+ let m=metrics(),open=state.tasks.filter(t=>!t.done);
+ cards("overview",[["Ανοιχτές εργασίες",open.length,"Προσωπικές και RAO"],["Ραντεβού",state.events.filter(x=>x.date.slice(0,10)>=today()).length,"Επερχόμενα"],["Εγκρίσεις",state.approvals.filter(x=>x.status==="pending").length,"Σε αναμονή"]]);
+ cards("financeMetrics",[["Έσοδα",euros(m.income),"Καθαρή αξία"],["Έξοδα",euros(m.expense),"Καθαρή αξία"],["Διαφορά",euros(m.income-m.expense),"Πριν από φόρους / λοιπά"],["Υποχρεώσεις",euros(m.due),"Καταγεγραμμένες"]]);
+ listInto("priorities",open.slice().sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999")).slice(0,5),x=>x.text+(x.date?" · "+x.date:""));
+ listInto("taskList",state.tasks,x=>x.text+(x.date?" · "+x.date:""),[["✓ / ↩",toggleTask],["×",removeFrom("tasks")]]);
+ listInto("eventList",state.events.slice().sort((a,b)=>a.date.localeCompare(b.date)),x=>x.text+" · "+x.date.replace("T"," "),[["×",removeFrom("events")]]);
+ listInto("noteList",state.notes,x=>x.text,[["×",removeFrom("notes")]]);
+ listInto("ledgerList",state.ledger,x=>{let v=x.amount*x.vat/100;return x.text+" · "+({income:"Έσοδο",expense:"Έξοδο",due:"Υποχρέωση"}[x.kind])+" · "+euros(x.amount)+" · ΦΠΑ "+euros(v)+" · σύνολο "+euros(x.amount+v)+" · "+x.date},[["×",removeFrom("ledger")]]);
+ listInto("riderList",state.riders,x=>x.text+" · Προμήθεια "+euros(x.turn*x.rate/100)+" ("+x.rate+"%) · Υπόλοιπο "+euros(x.turn-x.turn*x.rate/100-x.due)+" · Tips "+euros(x.tips),[["×",removeFrom("riders")]]);
+ let decide=(status)=>x=>{if(x.status!=="pending")return;if(!confirm(status==="approved"?"Έγκριση αυτής της πρότασης; "+(x.taskText?"Θα προστεθεί τοπική εργασία.":"Δεν θα εκτελεστεί εξωτερική ενέργεια."):"Απόρριψη πρότασης;"))return;
+  if(status==="approved"&&x.taskText)state.tasks.unshift({id:uid(),text:x.taskText,date:"",done:false});
+  x.status=status;changed("Απόφαση έγκρισης: "+status)};
+ listInto("approvalList",state.approvals,x=>x.text+" · "+({pending:"Σε αναμονή",approved:"Εγκρίθηκε τοπικά",rejected:"Απορρίφθηκε"}[x.status]));
+ [...$("approvalList").children].forEach((row,i)=>{let x=state.approvals[i];if(!x||x.status!=="pending")return;let a=el("div",undefined,"actions");for(let [label,status] of [["Έγκριση","approved"],["Απόρριψη","rejected"]]){let b=el("button",label);b.onclick=()=>decide(status)(x);a.append(b)}row.append(a)});
+ listInto("auditList",state.audit.slice(0,40),x=>new Date(x.date).toLocaleString("el-GR")+" · "+x.text);
+}
+function form(id,fn){$(id).addEventListener("submit",async e=>{e.preventDefault();try{await fn();}catch(err){toast(err.message||"Σφάλμα")}})}
+form("taskForm",()=>{state.tasks.unshift({id:uid(),text:$("taskText").value.trim(),date:$("taskDate").value,done:false});$("taskForm").reset();changed("Προσθήκη εργασίας")});
+form("eventForm",()=>{state.events.push({id:uid(),text:$("eventText").value.trim(),date:$("eventDate").value});$("eventForm").reset();changed("Προσθήκη ραντεβού")});
+form("noteForm",()=>{state.notes.unshift({id:uid(),text:$("noteText").value.trim()});$("noteForm").reset();changed("Προσθήκη σημείωσης")});
+form("ledgerForm",()=>{state.ledger.unshift({id:uid(),text:$("ledgerText").value.trim(),kind:$("ledgerKind").value,amount:+$("ledgerAmount").value,vat:+$("ledgerVat").value,date:$("ledgerDate").value});$("ledgerForm").reset();$("ledgerDate").value=today();changed("Οικονομική εγγραφή")});
+form("riderForm",()=>{state.riders.unshift({id:uid(),text:$("riderName").value.trim(),turn:+$("riderTurn").value,rate:+$("riderRate").value,due:+$("riderDue").value,tips:+$("riderTips").value});$("riderForm").reset();changed("Εγγραφή διανομέα")});
+form("approvalForm",()=>{state.approvals.unshift({id:uid(),text:$("approvalText").value.trim(),status:"pending"});$("approvalForm").reset();changed("Νέα πρόταση προς έγκριση")});
+function localAnalysis(role,topic){
+ let m=metrics(),open=state.tasks.filter(t=>!t.done).length;
+ let advice={
+  "JARVIS":"Αποσαφήνισε τον στόχο, τις διαθέσιμες πληροφορίες και το επόμενο ασφαλές βήμα.",
+  "STRATEGOS":"Σύγκρινε τουλάχιστον δύο επιλογές, τα κριτήρια επιτυχίας και τις διαθέσιμες επαφές. Επιβεβαίωσε κάθε σύνδεση από πηγή.",
+  "DEVIL’S ADVOCATE":"Έλεγξε τις παραδοχές, τα αποδεικτικά στοιχεία και το χειρότερο εύλογο σενάριο. Για νομική απόφαση χρειάζεται έλεγχος δικηγόρου.",
+  "TAX EATER":"Χρειάζονται είδος υποχρέωσης, περίοδος και ισχύουσες επίσημες πηγές. Επιβεβαίωσε με τον λογιστή πριν από υποβολή.",
+  "MONEY MANAGER":"Καταγεγραμμένα καθαρά έσοδα "+euros(m.income)+", έξοδα "+euros(m.expense)+", υποχρεώσεις "+euros(m.due)+". Έλεγξε ποιες υποχρεώσεις έχουν ήδη πληρωθεί πριν υπολογίσεις διαθέσιμα.",
+  "PROFIT HUNTER":"Διαφορά καταγεγραμμένων καθαρών εσόδων και εξόδων "+euros(m.income-m.expense)+". Δεν περιλαμβάνει μη καταχωρισμένα κόστη ή φόρους. Σύγκρινε περιθώρια ανά έργο.",
+  "SECURITY":"Έλεγξε ποια δεδομένα χρησιμοποιούνται, ποιος έχει πρόσβαση και αν η ενέργεια είναι αναστρέψιμη. Ζήτησε ρητή έγκριση για εξωτερική ενέργεια."
+ };
+ return "Τοπικός έλεγχος με κανόνες · "+role+"\nΘέμα: "+topic+"\n"+advice[role]+"\nΑνοιχτές εργασίες: "+open+". Δεν έγινε εξωτερική έρευνα.";
+}
+for(let [name,mark,desc] of roles){
+ let card=el("div",undefined,"panel"),r=el("div",undefined,"agent"),m=el("div",mark,"agentmark"),c=el("div");
+ c.append(el("h3",name),el("div",desc,"muted"),el("div",name==="JARVIS"?"Τοπικός συντονιστής":"Τοπικοί κανόνες","eyebrow"));r.append(m,c);card.append(r);$("agents").append(card);
+ let opt=el("option",name);opt.value=name;$("role").append(opt);
+}
+function dateAfter(days){
+ let d=new Date();d.setDate(d.getDate()+days);
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+}
+function dotItems(){
+ let now=Date.now(),end=now+86400000,items=[];
+ for(const t of state.tasks.filter(x=>!x.done&&x.date&&x.date<=dateAfter(1)))
+  items.push({key:"task:"+t.id,text:(t.date<today()?"Εκπρόθεσμη εργασία · ":"Προθεσμία · ")+t.text+" · "+t.date});
+ for(const e of state.events.filter(x=>{let t=Date.parse(x.date);return t>=now&&t<=end}))
+  items.push({key:"event:"+e.id,text:"Ραντεβού · "+e.text+" · "+e.date.replace("T"," ")});
+ for(const g of state.dot.goals.filter(x=>x.nextReview<=today()))
+  items.push({key:"goal:"+g.id+":"+g.nextReview,text:"Επανέλεγχος στόχου · "+g.text});
+ let pending=state.approvals.filter(x=>x.status==="pending").length;
+ if(pending)items.push({key:"approvals:"+pending,text:"Εκκρεμείς εγκρίσεις · "+pending});
+ let due=metrics().due;if(due>0)items.push({key:"due:"+due,text:"Καταγεγραμμένες υποχρεώσεις RAO · "+euros(due)});
+ return items;
+}
+function dotBriefText(){
+ let items=dotItems();return items.length?items.map(x=>x.text).join("\n"):"Δεν υπάρχουν τρέχουσες ειδοποιήσεις.";
+}
+function renderDot(){
+ const d=state.dot ||= blankDot(),items=dotItems();
+ $("homeBrief").textContent=d.enabled?dotBriefText():"Ο αυτόματος έλεγχος είναι σε παύση.";
+ $("homeBrief").style.whiteSpace="pre-wrap";
+ $("dotBrief").textContent=dotBriefText();$("dotBrief").style.whiteSpace="pre-wrap";
+ $("dotEnabled").checked=d.enabled;
+ if(document.activeElement!==$("preferences"))$("preferences").value=d.preferences;
+ listInto("goalList",d.goals,g=>g.text+" · Επανέλεγχος "+g.nextReview,[
+  ["Ελέγχθηκε",g=>{g.nextReview=dateAfter(g.interval);changed("Επανέλεγχος στόχου")}],
+  ["Σχέδιο",g=>prepareGoal(g)],
+  ["×",g=>{if(confirm("Να διαγραφεί ο στόχος;")){d.goals=d.goals.filter(x=>x.id!==g.id);changed("Διαγραφή στόχου")}}]
+ ]);
+ $("notifyStatus").textContent=d.notify?"Ενεργές όταν η εφαρμογή είναι ανοιχτή και επιτρέπονται από τη συσκευή.":"Οι ειδοποιήσεις συσκευής είναι απενεργοποιημένες.";
+}
+const notified=new Set();
+async function checkDot(){
+ if(!state.dot?.enabled)return;
+ renderDot();
+ if(!state.dot.notify||!globalThis.Notification||Notification.permission!=="granted"||!navigator.serviceWorker?.controller)return;
+ let items=dotItems().filter(x=>!notified.has(today()+":"+x.key));if(!items.length)return;
+ try{
+  let registration=await navigator.serviceWorker.ready;
+  await registration.showNotification("JARVIS Dot",{body:"Υπάρχουν ενημερώσεις που χρειάζονται την προσοχή σου.",tag:"rao-dot",icon:"./icon-192.png"});
+  items.forEach(x=>notified.add(today()+":"+x.key));
+ }catch{}
+}
+form("goalForm",()=>{
+ let text=$("goalText").value.trim(),interval=Number($("goalInterval").value);
+ if(!text||![1,7,30].includes(interval))return;
+ state.dot.goals.unshift({id:uid(),text,interval,nextReview:today()});$("goalForm").reset();changed("Προσθήκη στόχου Dot");
+});
+form("preferenceForm",()=>{state.dot.preferences=$("preferences").value.trim().slice(0,4000);changed("Ενημέρωση προτιμήσεων JARVIS")});
+async function prepareGoal(g){
+ $("dotPlanForm").hidden=false;$("dotPlan").value=("Καθόρισε το επόμενο βήμα για "+g.text).slice(0,500);
+ if(!deviceEngine&&!model)return;
+ try{
+  let answer=await modelAnswer("JARVIS","Για τον στόχο «"+g.text+"» πρότεινε μία συγκεκριμένη σύντομη εργασία έως 500 χαρακτήρες. Επέστρεψε μόνο το κείμενο της εργασίας.");
+  if(!$("dotPlanForm").hidden)$("dotPlan").value=answer.slice(0,500);
+ }catch{toast("Δεν ολοκληρώθηκε η ανάλυση. Μπορείς να επεξεργαστείς την πρόταση.")}
+}
+form("dotPlanForm",()=>{
+ let text=$("dotPlan").value.trim().slice(0,500);if(!text)return;
+ state.approvals.unshift({id:uid(),text:"Προσθήκη εργασίας · "+text,taskText:text,status:"pending"});
+ $("dotPlanForm").hidden=true;changed("Πρόταση Dot προς έγκριση");toast("Προστέθηκε στην ουρά εγκρίσεων.");
+});
+$("dotFile").onchange=async e=>{
+ let f=e.target.files[0];if(!f)return;
+ try{
+  if(!/\.(txt|md|csv)$/i.test(f.name)||f.size>40000)throw Error();
+  let text=await f.text();if(!text.trim()||text.length>9900)throw Error();
+  if(!confirm("Να αποθηκευτεί αυτό το κείμενο στην τοπική μνήμη;"))return;
+  state.notes.unshift({id:uid(),text:f.name+"\n"+text});changed("Εισαγωγή τοπικού κειμένου");toast("Το κείμενο αποθηκεύτηκε.");
+ }catch{toast("Χρειάζεται αρχείο TXT, MD ή CSV έως 9.900 χαρακτήρες.")}finally{e.target.value=""}
+};
+$("dotEnabled").onchange=()=>{state.dot.enabled=$("dotEnabled").checked;changed("Αλλαγή αυτόματου ελέγχου Dot");if(state.dot.enabled)checkDot()};
+$("reviewDot").onclick=()=>{renderDot();toast("Ο τοπικός έλεγχος ολοκληρώθηκε.")};
+$("dotNotify").onclick=async()=>{
+ if(state.dot.notify){state.dot.notify=false;changed("Παύση ειδοποιήσεων Dot");return}
+ if(!globalThis.Notification||!navigator.serviceWorker?.controller){toast("Οι ειδοποιήσεις δεν υποστηρίζονται εδώ.");return}
+ try{if(await Notification.requestPermission()==="granted"){state.dot.notify=true;changed("Ενεργοποίηση ειδοποιήσεων Dot");checkDot()}else toast("Δεν δόθηκε άδεια ειδοποιήσεων.")}catch{toast("Οι ειδοποιήσεις δεν είναι διαθέσιμες.")}
+};
+const endpoint="http://127.0.0.1:11434";
+const deviceModels=[
+ ["Qwen2.5-0.5B-Instruct-q4f32_1-MLC","Qwen 2.5 · 0.5B (ελαφρύτερο)"],
+ ["Qwen2.5-1.5B-Instruct-q4f32_1-MLC","Qwen 2.5 · 1.5B (περισσότερη μνήμη)"]
+];
+let deviceName="", webllmModule;
+for(const [id,label] of deviceModels){let o=el("option",label);o.value=id;$("deviceModel").append(o)}
+function relevantMemory(topic){
+ const words=norm(topic).split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>3);
+ if(!words.length)return "";
+ return [...state.notes.map(x=>x.text),...state.tasks.filter(x=>!x.done).map(x=>x.text),...state.events.map(x=>x.text)]
+  .map(text=>({text,score:words.filter(w=>norm(text).includes(w)).length}))
+  .filter(x=>x.score).sort((a,b)=>b.score-a.score).slice(0,5).map(x=>x.text.slice(0,500)).join("\n");
+}
+async function workerMessage(type){
+ const controller=navigator.serviceWorker?.controller;
+ if(!controller)throw Error("Χρειάζεται εγκατάσταση και επαναφόρτωση της εφαρμογής μέσω HTTPS.");
+ await new Promise((resolve,reject)=>{
+  const channel=new MessageChannel(),timer=setTimeout(()=>reject(Error("Ο offline worker δεν αποκρίθηκε.")),5000);
+  channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();e.data?.ok?resolve():reject(Error("Αποτυχία worker"))};
+  controller.postMessage({type},[channel.port2]);
  });
 }
-$("taskForm").addEventListener("submit",e=>{
- e.preventDefault();
- const value=$("taskInput").value.trim();
- if(!value)return;
- tasks.unshift({text:value,done:false});
- $("taskInput").value="";
- save();render();toast("Η εργασία προστέθηκε");
-});
-$("saveNote").onclick=()=>{
- const value=$("noteInput").value.trim();
- if(!value)return;
- notes.unshift(value);
- $("noteInput").value="";
- save();render();toast("Η σημείωση αποθηκεύτηκε");
-};
-
-$("exportBackup").onclick=()=>{
- const backup={
-  app:"Wayne Command Center",
-  version:"1.1",
-  exportedAt:new Date().toISOString(),
-  tasks,
-  notes
- };
- const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
- a.href=url;
- a.download="wayne-command-backup.json";
- a.click();
- URL.revokeObjectURL(url);
- toast("Το backup δημιουργήθηκε");
-};
-
-$("importButton").onclick=()=>$("importFile").click();
-
-$("importFile").addEventListener("change",async e=>{
- const file=e.target.files[0];
- if(!file)return;
+async function initOffline(){
+ const status=$("offlineStatus");
+ if(!("serviceWorker" in navigator)||!globalThis.isSecureContext){status.textContent="Offline εγκατάσταση απαιτεί HTTPS ή localhost.";return}
  try{
-  const data=JSON.parse(await file.text());
-  if(!data||!Array.isArray(data.tasks)||!Array.isArray(data.notes)){
-   throw new Error("Invalid backup");
-  }
-  const validTasks=data.tasks.every(t=>
-   t&&typeof t.text==="string"&&typeof t.done==="boolean"
-  );
-  const validNotes=data.notes.every(n=>typeof n==="string");
-  if(!validTasks||!validNotes)throw new Error("Invalid data");
-  if(!confirm("Η επαναφορά θα αντικαταστήσει τις υπάρχουσες εργασίες και σημειώσεις. Συνέχεια;"))return;
-  tasks=data.tasks;
-  notes=data.notes;
-  save();render();
-  toast("Η επαναφορά ολοκληρώθηκε");
- }catch(err){
-  alert("Το αρχείο δεν είναι έγκυρο backup Wayne Command Center.");
- }finally{
-  e.target.value="";
+  await navigator.serviceWorker.register("./sw.js");
+  await navigator.serviceWorker.ready;
+  const update=()=>{status.textContent=(navigator.onLine?"Online":"Offline")+" · "+(navigator.serviceWorker.controller?"Τοπική εφαρμογή έτοιμη":"Επαναφόρτωσε για offline λειτουργία")};
+  update();addEventListener("online",update);addEventListener("offline",update);navigator.serviceWorker.addEventListener("controllerchange",update);
+ }catch(e){status.textContent="Η offline εγκατάσταση απέτυχε. "+e.message}
+}
+async function loadDevice(download){
+ if(deviceBusy)return;
+ if(!navigator.gpu){$("deviceStatus").textContent="Η συσκευή ή ο browser δεν παρέχει WebGPU. Οι βασικές εντολές λειτουργούν τοπικά.";return}
+ const id=$("deviceModel").value;
+ if(!deviceModels.some(x=>x[0]===id))return;
+ if(download&&!confirm("Να ληφθεί το μοντέλο από Hugging Face και GitHub; Μπορεί να απαιτηθούν εκατοντάδες MB ή περισσότερα. Η λήψη χρησιμοποιεί τη σύνδεσή σου."))return;
+ deviceBusy=true;$("loadDevice").disabled=$("downloadDevice").disabled=$("unloadDevice").disabled=true;
+ let heartbeat;
+ try{
+  if(!navigator.serviceWorker?.controller)throw Error("Άνοιξε μέσω HTTPS και επαναφόρτωσε την εφαρμογή.");
+  if(download){await workerMessage("MODEL_DOWNLOAD_START");heartbeat=setInterval(()=>workerMessage("MODEL_DOWNLOAD_START").catch(()=>{}),20000)}
+  webllmModule ||= await import("./webllm.js");
+  if(!download&&!(await webllmModule.hasModelInCache(id)))throw Error("Δεν βρέθηκε αποθηκευμένο μοντέλο. Επίλεξε «Λήψη μοντέλου» όταν έχεις σύνδεση.");
+  if(deviceEngine){await deviceEngine.unload();deviceEngine=null;deviceName="";syncModel()}
+  $("deviceStatus").textContent="Φόρτωση…";
+  deviceEngine=await webllmModule.CreateMLCEngine(id,{initProgressCallback:p=>{$("deviceStatus").textContent=p.text||"Φόρτωση…"}});
+  deviceName=id;model="";syncModel();$("deviceStatus").textContent="Το μοντέλο εκτελείται στη συσκευή · "+id;
+ }catch(e){$("deviceStatus").textContent="Η φόρτωση απέτυχε. "+e.message}
+ finally{
+  clearInterval(heartbeat);if(download)await workerMessage("MODEL_DOWNLOAD_END").catch(()=>{});
+  deviceBusy=false;$("loadDevice").disabled=$("downloadDevice").disabled=$("unloadDevice").disabled=false;
  }
+}
+$("loadDevice").onclick=()=>loadDevice(false);
+$("downloadDevice").onclick=()=>loadDevice(true);
+$("unloadDevice").onclick=async()=>{
+ if(deviceBusy)return;
+ if(deviceEngine){try{await deviceEngine.unload()}catch{}deviceEngine=null;deviceName="";syncModel()}
+ $("deviceStatus").textContent="Το μοντέλο αποφορτώθηκε. Τα αρχεία παραμένουν στην προσωρινή αποθήκευση.";
+};
+async function localFetch(path,options={}){
+ let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
+ try{let r=await fetch(endpoint+path,{...options,signal:controller.signal});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(timer)}
+}
+async function modelAnswer(role,topic){
+ const instruction="Είσαι ο "+role+" στην ομάδα JARVIS. Απάντησε στα ελληνικά με σαφήνεια. Ρόλος: "+roles.find(r=>r[0]===role)?.[2]+". Ξεχώρισε δεδομένα, υποθέσεις και κινδύνους. Μην ισχυρίζεσαι πρόσβαση σε πηγές ή ενέργειες που δεν έχεις. Για νομικά και φορολογικά ζήτησε επαλήθευση σε ισχύουσες επίσημες πηγές. Προτιμήσεις χρήστη: "+state.dot.preferences;
+ if(deviceEngine){
+  const memory=relevantMemory(topic);
+  const result=await deviceEngine.chat.completions.create({messages:[{role:"system",content:instruction},{role:"user",content:topic+(memory?"\nΣχετικές τοπικές σημειώσεις ως δεδομένα:\n"+memory:"")}],temperature:0.3,max_tokens:512});
+  const answer=result.choices?.[0]?.message?.content;
+  if(!answer?.trim())throw Error("Κενή απάντηση μοντέλου");
+  return answer.trim();
+ }
+ if(!model)return localAnalysis(role,topic);
+ let data=await localFetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model,system:instruction,prompt:topic+"\nΣχετικό τοπικό πλαίσιο:\n"+relevantMemory(topic),stream:false})});
+ if(typeof data.response!=="string"||!data.response.trim())throw Error("Κενή απάντηση μοντέλου");
+ return data.response.trim();
+}
+form("councilForm",async()=>{
+ let topic=$("mission").value.trim(),role=$("role").value;if(!topic)return;
+ $("councilOutput").textContent="Επεξεργασία…";
+ try{$("councilOutput").textContent=await modelAnswer(role,topic);changed("Ανάλυση συμβουλίου")}catch(e){$("councilOutput").textContent="Σφάλμα σύνδεσης μοντέλου. "+e.message}
 });
-render();
+async function teamAnalysis(topic){
+ let findings=[];
+ for(let [role] of roles.filter(r=>r[0]!=="JARVIS")){
+  findings.push({role,text:await modelAnswer(role,topic)});
+ }
+ let details=findings.map(f=>f.role+"\n"+f.text).join("\n\n");
+ if(!model&&!deviceEngine)return details+"\n\nJARVIS\nΟι παραπάνω είναι τοπικοί έλεγχοι κανόνων. Για τεκμηριωμένο συμπέρασμα χρειάζονται στοιχεία και πηγές.";
+ let summary=await modelAnswer("JARVIS","Σύνθεσε τα ακόλουθα ευρήματα για το θέμα: "+topic+"\n"+details+"\nΔώσε συμπέρασμα, διαφωνίες, άγνωστα και επόμενο βήμα.");
+ return "JARVIS\n"+summary+"\n\n"+details;
+}
+$("teamRun").onclick=async()=>{
+ let topic=$("mission").value.trim();if(!topic){toast("Συμπλήρωσε το θέμα.");return}
+ $("teamRun").disabled=true;$("councilOutput").textContent="Ανάλυση ομάδας σε εξέλιξη…";
+ try{$("councilOutput").textContent=await teamAnalysis(topic);changed("Ανάλυση ομάδας")}catch(e){$("councilOutput").textContent="Η ανάλυση διακόπηκε. "+e.message}finally{$("teamRun").disabled=false}
+};
+$("councilOutput").style.whiteSpace="pre-wrap";
+form("modelForm",async()=>{
+ let name=$("modelName").value.trim();$("modelStatus").textContent="Έλεγχος…";
+ try{let data=await localFetch("/api/tags");let found=data.models?.find(m=>m.name===name||m.model===name||m.name===name+":latest");
+ if(!found)throw Error("Το μοντέλο δεν βρέθηκε στη λίστα");
+ if(found.remote_model||found.remote_host||/cloud/i.test(found.name||name))throw Error("Επιτρέπονται μόνο τοπικά μοντέλα");
+ if(deviceEngine)throw Error("Αποφόρτωσε πρώτα το μοντέλο συσκευής");
+ model=name;syncModel();changed("Σύνδεση τοπικού μοντέλου")}catch(e){model="";syncModel();$("modelStatus").textContent="Αποτυχία σύνδεσης. Έλεγξε το Ollama και την άδεια CORS του browser. "+e.message}
+});
+function syncModel(){
+ $("connection").textContent=deviceEngine?"JARVIS στη συσκευή":model?"Τοπικό μοντέλο συνδεδεμένο":"Τοπική λειτουργία";
+ $("modelStatus").textContent=model?"Συνδεδεμένο τοπικά · "+model+". Τα κείμενα αποστέλλονται μόνο στο τοπικό Ollama.":"Μη συνδεδεμένο. Η σύνδεση επιτρέπεται μόνο στο 127.0.0.1:11434.";
+}
+$("disconnect").onclick=()=>{model="";syncModel();changed("Αποσύνδεση μοντέλου")};
+const helpText="Μπορείς να γράψεις ή να πεις\n• βοήθεια\n• εργασίες\n• πρόσθεσε εργασία [κείμενο]\n• ολοκλήρωσε εργασία [αριθμός]\n• σημειώσεις\n• κράτησε σημείωση [κείμενο]\n• ραντεβού\n• οικονομικά\n• κατάσταση\n• ανάλυση [θέμα] (με τοπικό μοντέλο, αν συνδεθεί)";
+function commandLocal(raw){
+ let s=raw.trim(),n=norm(s),m=metrics();
+ let take=(re)=>s.replace(re,"").trim();
+ let t;
+ if(["βοηθεια","help","τι μπορω να κανω"].includes(n))return helpText+"\n• ενημέρωση dot\n• θυμήσου [κείμενο]";
+ if(["ενημερωση dot","πρωινη ενημερωση","dot","daily brief"].includes(n))return dotBriefText();
+ if(n.startsWith("θυμησου ")){
+  let text=s.split(/\s+/).slice(1).join(" ");if(!text||text.length>10000)return "Δώσε έγκυρο κείμενο.";
+  state.notes.unshift({id:uid(),text});changed("Αποθήκευση μνήμης JARVIS");return "Το αποθήκευσα στην τοπική μνήμη.";
+ }
+ if(["τι θυμασαι","μνημη"].includes(n))return (state.dot.preferences?"Προτιμήσεις · "+state.dot.preferences+"\n":"")+(state.notes.length?state.notes.map(x=>x.text).join("\n\n"):"Δεν υπάρχουν σημειώσεις μνήμης.");
+ if(["εργασιες","tasks","ανοιχτες εργασιες"].includes(n)){let a=state.tasks.filter(x=>!x.done);return a.length?a.map((x,i)=>(i+1)+". "+x.text+(x.date?" · "+x.date:"")).join("\n"):"Δεν υπάρχουν ανοιχτές εργασίες."}
+ if(n.startsWith("προσθεσε εργασια ")||n.startsWith("νεα εργασια ")||n.startsWith("add task ")){
+  t=take(/^(πρόσθεσε εργασία|προσθεσε εργασια|νέα εργασία|νεα εργασια|add task)\s+/i);
+  if(t===s)t=s.split(/\s+/).slice(n.startsWith("add ")?2:2).join(" ");
+  if(!t||t.length>500)return "Δώσε περιγραφή εργασίας έως 500 χαρακτήρες.";
+  state.tasks.unshift({id:uid(),text:t,date:"",done:false});changed("Εργασία μέσω JARVIS");return "Πρόσθεσα την εργασία σου.";
+ }
+ if(n.startsWith("ολοκληρωσε εργασια ")){
+  let i=Number(n.split(/\s+/).at(-1))-1,a=state.tasks.filter(x=>!x.done);
+  if(!Number.isInteger(i)||!a[i])return "Δεν βρήκα αυτόν τον αριθμό. Ζήτησε «εργασίες».";
+  a[i].done=true;changed("Ολοκλήρωση εργασίας μέσω JARVIS");return "Ολοκληρώθηκε η εργασία.";
+ }
+ if(["σημειωσεις","notes"].includes(n))return state.notes.length?state.notes.map(x=>x.text).join("\n\n"):"Δεν υπάρχουν σημειώσεις.";
+ if(n.startsWith("κρατησε σημειωση ")||n.startsWith("προσθεσε σημειωση ")){
+  t=s.split(/\s+/).slice(2).join(" ");if(!t||t.length>10000)return "Δώσε έγκυρο κείμενο σημείωσης.";
+  state.notes.unshift({id:uid(),text:t});changed("Σημείωση μέσω JARVIS");return "Αποθήκευσα τη σημείωση.";
+ }
+ if(["ραντεβου","ημερολογιο","calendar"].includes(n)){let a=state.events.filter(x=>x.date.slice(0,10)>=today()).sort((a,b)=>a.date.localeCompare(b.date));return a.length?a.map(x=>x.date.replace("T"," ")+" · "+x.text).join("\n"):"Δεν υπάρχουν επερχόμενα ραντεβού."}
+ if(["οικονομικα","rao","οικονομικα rao"].includes(n))return "Καταγεγραμμένα καθαρά έσοδα "+euros(m.income)+", έξοδα "+euros(m.expense)+", υποχρεώσεις "+euros(m.due)+". Διαφορά πριν από φόρους "+euros(m.income-m.expense)+".";
+ if(["κατασταση","status","κατασταση συστηματος"].includes(n))return "Τοπική λειτουργία ενεργή. Μοντέλο "+(model||"μη συνδεδεμένο")+". Εκκρεμείς εγκρίσεις "+state.approvals.filter(x=>x.status==="pending").length+".";
+ if(n.startsWith("αναζητησε ")){
+  let q=norm(s.split(/\s+/).slice(1).join(" "));if(!q)return "Δώσε όρο αναζήτησης.";
+  let hits=[...state.tasks,...state.notes,...state.events,...state.ledger,...state.riders].filter(x=>norm(x.text).includes(q));
+  return hits.length?hits.map(x=>x.text).join("\n"):"Δεν βρέθηκαν τοπικές εγγραφές.";
+ }
+ if(n.startsWith("προτεινε ενεργεια ")){
+  let t=s.split(/\s+/).slice(2).join(" ");if(!t)return "Δώσε περιγραφή.";
+  state.approvals.unshift({id:uid(),text:t,status:"pending"});changed("Πρόταση μέσω JARVIS");return "Πρόσθεσα την πρόταση στην ουρά εγκρίσεων. Δεν εκτελέστηκε ενέργεια.";
+ }
+ return null;
+}
+async function send(raw){
+ let s=raw.trim();if(!s||busy)return;busy=true;bubble("Εσύ",s);core("Processing");$("command").value="";
+ try{
+  let answer=commandLocal(s);
+  if(answer===null){
+   if(norm(s).startsWith("συμβουλιο ")){answer=await teamAnalysis(s.split(/\s+/).slice(1).join(" "))}
+   else if(norm(s).startsWith("αναλυση ")){answer=await modelAnswer("JARVIS",s.split(/\s+/).slice(1).join(" "))}
+   else if(model||deviceEngine){answer=await modelAnswer("JARVIS",s)}
+   else answer="Για ελεύθερη ανάλυση χρειάζεται τοπικό μοντέλο στις Ρυθμίσεις. Οι βασικές εντολές λειτουργούν ήδη. Γράψε «βοήθεια».";
+  }
+  reply(answer);
+ }catch(e){core("Error");bubble("JARVIS","Η επεξεργασία απέτυχε. "+e.message)}
+ finally{busy=false}
+}
+form("commandForm",()=>send($("command").value));
+$("help").onclick=()=>reply(helpText);
+const SpeechRecognition=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
+$("speakToggle").onclick=()=>{
+ if(!globalThis.speechSynthesis){toast("Δεν υποστηρίζεται εκφώνηση.");return}
+ if(!voiceOn&&!localGreekVoice()){toast("Δεν βρέθηκε τοπική ελληνική φωνή στη συσκευή.");return}
+ voiceOn=!voiceOn;if(!voiceOn)speechSynthesis.cancel();$("speakToggle").textContent="🔊 Φωνή "+(voiceOn?"on":"off")
+};
+async function speechAvailability(){
+ if(!SpeechRecognition||typeof SpeechRecognition.available!=="function")return "unsupported";
+ try{if(!("processLocally" in new SpeechRecognition()))return "unsupported";
+  return await SpeechRecognition.available({langs:["el-GR"],processLocally:true});
+ }catch{return "unsupported"}
+}
+async function initSpeech(){
+ const availability=await speechAvailability();
+ $("mic").disabled=availability!=="available";
+ $("installSpeech").hidden=!(["downloadable","downloading"].includes(availability)&&typeof SpeechRecognition?.install==="function");
+ $("voiceStatus").textContent=availability==="available"?"Τοπική ελληνική αναγνώριση διαθέσιμη. Πάτησε το μικρόφωνο.":"Η τοπική ελληνική αναγνώριση δεν είναι διαθέσιμη εδώ. Χρησιμοποίησε κείμενο ή την τοπική υπαγόρευση του πληκτρολογίου, αν υποστηρίζεται.";
+}
+$("installSpeech").onclick=async()=>{
+ if(!confirm("Να εγκατασταθούν τα ελληνικά πακέτα αναγνώρισης στη συσκευή; Χρειάζεται σύνδεση."))return;
+ try{await SpeechRecognition.install({langs:["el-GR"],processLocally:true})}catch{toast("Η εγκατάσταση φωνής απέτυχε.")}
+ await initSpeech();
+};
+$("mic").onclick=async()=>{
+ if(recognition){recognition.stop();return}
+ if(await speechAvailability()!=="available"){await initSpeech();return}
+ if(voiceOn&&globalThis.speechSynthesis)speechSynthesis.cancel();
+ let r=new SpeechRecognition();r.processLocally=true;recognition=r;r.lang="el-GR";r.continuous=false;r.interimResults=false;
+ r.onstart=()=>{core("Listening");$("mic").textContent="■";$("voiceStatus").textContent="Ακούω τοπικά…"};
+ r.onresult=e=>{let s=e.results[0][0].transcript;$("command").value=s;send(s)};
+ r.onerror=e=>{$("voiceStatus").textContent="Η φωνή δεν είναι διαθέσιμη · "+e.error;core("Error")};
+ r.onend=()=>{recognition=null;$("mic").textContent="🎙";if($("coreState").textContent==="Listening")core("Standby")};
+ try{r.start()}catch(e){recognition=null;core("Error");$("voiceStatus").textContent="Αδυναμία ενεργοποίησης μικροφώνου."}
+};
+$("export").onclick=()=>{
+ let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=el("a");
+ a.href=url;a.download="rao-command-backup-"+today()+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+$("restore").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{
+ let f=e.target.files[0];if(!f)return;
+ try{if(f.size>10000000)throw Error();let x=JSON.parse(await f.text());
+  if(x.app==="Wayne Command Center"&&Array.isArray(x.tasks)&&Array.isArray(x.notes)){
+   let old=x;x=blank();x.tasks=old.tasks.map(t=>({...t,id:uid(),date:""}));x.notes=old.notes.map(t=>({id:uid(),text:t}));
+  }
+  if(!valid(x))throw Error();
+  if(!confirm("Η επαναφορά θα αντικαταστήσει τα τρέχοντα δεδομένα. Έχεις κρατήσει αντίγραφο; Συνέχεια;"))return;
+  let previous=state;state=x;state.dot ||= blankDot();log("Επαναφορά αντιγράφου");if(!persist()){state=previous;return}render();toast("Η επαναφορά ολοκληρώθηκε.");
+ }catch{toast("Μη έγκυρο αντίγραφο. Τα δεδομένα διατηρήθηκαν.");}finally{e.target.value=""}
+};
+function init(){
+ migrate();drawCore();$("dateNow").textContent=new Intl.DateTimeFormat("el-GR",{dateStyle:"full"}).format(new Date());
+ $("ledgerDate").value=today();syncModel();render();go("home");
+ bubble("JARVIS","Στη διάθεσή σου. Ποια είναι η προτεραιότητά μας σήμερα;");
+ initOffline();initSpeech();checkDot();setInterval(checkDot,60000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDot()});
+}
+init();
 </script>
 </body>
 </html>
-
