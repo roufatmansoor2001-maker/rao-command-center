@@ -8,15 +8,17 @@ ort.env.wasm.wasmPaths = {
   mjs: new URL("ort-wasm-simd-threaded.mjs", base).href,
   wasm: new URL("ort-wasm-simd-threaded.wasm", base).href
 };
-let session, config;
-async function init() {
-  if (session) return;
+let session, config, currentLanguage;
+async function init(language="el") {
+  if (session && currentLanguage===language) return;
+  if(session){await session.release();session=null}
   const cache = await caches.open("rao-tts-model-v1");
-  const model = await cache.match(new URL("piper-el.onnx", base).href);
-  const metadata = await cache.match(new URL("piper-el.json", base).href);
-  if (!model || !metadata) throw Error("Εγκατάστησε πρώτα την ελληνική φωνή.");
+  const model = await cache.match(new URL("piper-"+language+".onnx", base).href);
+  const metadata = await cache.match(new URL("piper-"+language+".json", base).href);
+  if (!model || !metadata) throw Error("Install the selected Piper voice first.");
   config = await metadata.json();
   session = await ort.InferenceSession.create(await model.arrayBuffer(), {executionProviders:["wasm"]});
+  currentLanguage=language;
 }
 async function phonemes(text) {
   let resolveIds, rejectIds;
@@ -31,8 +33,8 @@ async function phonemes(text) {
   } catch(e) {rejectIds(e)}
   return ids;
 }
-async function synthesize(text) {
-  await init();
+async function synthesize(text,language) {
+  await init(language);
   const parts = text.match(/[^.!?;·\n]+[.!?;·\n]*/g) || [text];
   const audio = [];
   for (const part of parts) {
@@ -67,7 +69,7 @@ async function synthesize(text) {
 self.onmessage = async ({data}) => {
   try {
     if(data.type==="init") {await init();self.postMessage({id:data.id,result:"ready"});return}
-    if(data.type==="speak") {const result=await synthesize(String(data.text).slice(0,2000));self.postMessage({id:data.id,result},[result]);return}
+    if(data.type==="speak") {const result=await synthesize(String(data.text).slice(0,2000),data.language==="en"?"en":"el");self.postMessage({id:data.id,result},[result]);return}
     throw Error("Άγνωστη εντολή εκφώνησης.");
   } catch(e) {self.postMessage({id:data.id,error:e.message||String(e)})}
 };

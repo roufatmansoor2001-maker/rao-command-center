@@ -31,6 +31,13 @@ main{padding:clamp(16px,3vw,42px);min-width:0}.top{display:flex;align-items:cent
 @keyframes jarvis-pulse{0%{transform:scale(.72);opacity:.85}85%,100%{transform:scale(1.16);opacity:0}}
 @media(max-width:540px){.hero{grid-template-columns:1fr minmax(130px,42%);min-height:190px}}
 @media(prefers-reduced-motion:reduce){.orbit-outer,.orbit-inner,.core-pulse{animation:none!important}}
+.core-control{display:block;padding:0;border:0;background:transparent;border-radius:50%;cursor:pointer;color:inherit;--level:0;--glow:8px;touch-action:manipulation}
+.core-control svg{transform:scale(calc(1 + var(--level) * .065));filter:drop-shadow(0 0 var(--glow) #5be3ff88);transition:transform .09s linear}
+.core-control:focus-visible{outline:2px solid #8cecff;outline-offset:3px}
+.core-control:active svg,.core-control.touched svg{filter:drop-shadow(0 0 20px #9df4ff)}
+.core-control .core-pulse{animation:jarvis-pulse 2.8s ease-out infinite!important}
+.hero[data-state="Listening"] .core-control .core-pulse,.hero[data-state="Responding"] .core-control .core-pulse{animation-duration:.85s!important}
+.core-control .core-caption{pointer-events:none}
 </style>
 </head>
 <body>
@@ -46,12 +53,15 @@ main{padding:clamp(16px,3vw,42px);min-width:0}.top{display:flex;align-items:cent
  <section id="home" class="view">
   <div class="hero" id="hero" data-state="Standby">
    <div class="hero-copy"><div class="eyebrow">JARVIS · Master Core</div><h1>Στη διάθεσή σου.</h1><p>Προσωπικός βοηθός για την καθημερινότητα, τη δουλειά και τη RAO Logistics.</p><span class="pill"><span class="dot"></span><span id="coreState">Standby</span></span></div>
-   <div class="corewrap"><svg id="core" viewBox="0 0 320 320" role="img" aria-label="Αφηρημένος φωτεινός πυρήνας JARVIS"></svg><div class="core-caption">JARVIS CORE</div></div>
+   <button class="corewrap core-control" id="coreControl" type="button" aria-label="Ενεργοποίηση φωνητικής συνομιλίας JARVIS" aria-pressed="false"><svg id="core" viewBox="0 0 320 320" aria-hidden="true"></svg><span class="core-caption" id="coreCaption">JARVIS CORE · Άγγιξε για ομιλία</span></button>
   </div>
   <div class="panel desk"><div class="sectionhead"><div><div class="eyebrow">Command desk</div><h2>Μίλησε στον JARVIS</h2></div></div>
    <div class="chat" id="chat" aria-live="polite"></div>
-   <form id="commandForm"><label for="command">Γράψε την εντολή σου</label><div class="row"><input class="grow" id="command" placeholder="Π.χ. πρόσθεσε εργασία να μιλήσω με τον λογιστή" maxlength="4000" required><button type="button" id="mic" aria-label="Ενεργοποίηση μικροφώνου">🎙</button><button class="primary">Αποστολή</button></div></form>
-   <div class="row"><button id="speakToggle" type="button">🔊 Φωνή off</button><button id="installSpeech" type="button" hidden>Εγκατάσταση ελληνικής φωνής</button><button id="help" type="button">Βοήθεια</button></div>
+   <details><summary>Πληκτρολόγηση / Type a command</summary><form id="commandForm"><label for="command">Γράψε την εντολή σου</label><div class="row"><input class="grow" id="command" placeholder="Π.χ. πρόσθεσε εργασία να μιλήσω με τον λογιστή" maxlength="4000" required><button class="primary">Αποστολή</button></div></form></details>
+   <button type="button" id="mic" aria-label="Ενεργοποίηση μικροφώνου">🎙 Μικρόφωνο</button>
+   <div class="row"><button id="speakToggle" type="button">🔊 Φωνή off</button><button id="wakeToggle" type="button" aria-pressed="false">🎙 JARVIS wake up · off</button><button id="installSpeech" type="button" hidden>Εγκατάσταση ελληνικής φωνής</button><button id="help" type="button">Βοήθεια</button></div>
+   <div class="row"><label for="voiceLanguage">Γλώσσα αναγνώρισης / Speech language</label><select id="voiceLanguage"><option value="auto">Αυτόματα / Auto · Ελληνικά + English</option><option value="greek">Ελληνικά</option><option value="english">English</option></select></div>
+   <div class="statusline" id="wakeStatus" aria-live="polite">Η φωνητική ενεργοποίηση είναι κλειστή.</div>
    <div class="statusline" id="voiceStatus">Η φωνή εξαρτάται από τον browser και την άδεια μικροφώνου.</div>
   </div>
   <div class="section panel"><div class="sectionhead"><div><div class="eyebrow">JARVIS Dot</div><h2>Πρωινή εικόνα και προτεραιότητες</h2></div><button data-go="dot">Άνοιγμα Dot</button></div><div id="homeBrief" class="statusline"></div></div>
@@ -128,6 +138,7 @@ main{padding:clamp(16px,3vw,42px);min-width:0}.top{display:flex;align-items:cent
    <h3>Ελληνική εκφώνηση JARVIS</h3>
    <p class="muted">Η φωνή Piper εκτελείται στη συσκευή. Η εγκατάσταση χρειάζεται σύνδεση και περίπου 95 MB χώρου.</p>
    <div class="row"><button id="installTts" class="primary">Εγκατάσταση ελληνικής εκφώνησης</button><button id="testTts">Δοκιμή φωνής</button><button id="removeTts">Αφαίρεση εκφώνησης</button></div>
+   <div class="row"><button id="installTtsEn">Install English voice</button><button id="testTtsEn">Test English voice</button></div>
    <div id="ttsStatus" class="statusline" aria-live="polite"></div>
   </div>
   <div class="section panel"><h2>Τοπικό μοντέλο</h2><p class="muted">Προαιρετική σύνδεση με Ollama στον ίδιο υπολογιστή. Το μοντέλο πρέπει να είναι ήδη εγκατεστημένο. Η λειτουργία δεν περιλαμβάνει συνδρομή ή κλήσεις σε πληρωμένα API.</p>
@@ -198,7 +209,8 @@ function bubble(who,text){let b=el("div",undefined,"bubble "+(who==="Εσύ"?"us
  if(who==="JARVIS"){let button=el("button","🔊 Άκουσε");button.type="button";button.style.display="block";button.onclick=()=>speak(text,true);b.append(button)}
  $("chat").append(b);while($("chat").children.length>24)$("chat").firstChild.remove();$("chat").scrollTop=$("chat").scrollHeight}
 function localGreekVoice(){return globalThis.speechSynthesis?.getVoices().find(v=>v.localService&&/^el(?:-|_)/i.test(v.lang))}
-let piperReady=false,piperWorker=null,piperRequests=new Map(),piperId=0,piperAudio=null,piperSource=null,piperGeneration=0;
+let piperReady=false,piperEnReady=false,piperWorker=null,piperRequests=new Map(),piperId=0,piperAudio=null,piperSource=null,piperGeneration=0,piperSpeaking=false;
+const isEnglishText=s=>/[a-z]/i.test(s)&&!/[\u0370-\u03ff\u1f00-\u1fff]/i.test(s);
 const piperRuntime=["piper-worker-v1.js","piper-phonemes.data","piper-phonemes.wasm","ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm"];
 const piperPhonemeBase="https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
 const piperBase="https://huggingface.co/rhasspy/piper-voices/resolve/main/el/el_GR/rapunzelina/low/el_GR-rapunzelina-low.onnx";
@@ -207,31 +219,40 @@ async function refreshPiper(){
  try{let c=await caches.open("rao-tts-model-v1"),runtime=await caches.open("rao-tts-runtime-v1");
   piperReady=!!(await c.match(piperKey("piper-el.onnx")))&&!!(await c.match(piperKey("piper-el.json")))&&
    (await Promise.all(piperRuntime.map(p=>runtime.match(piperKey(p))))).every(Boolean);
- }catch{piperReady=false}
+  piperEnReady=!!(await c.match(piperKey("piper-en.onnx")))&&!!(await c.match(piperKey("piper-en.json")))&&
+   (await Promise.all(piperRuntime.map(p=>runtime.match(piperKey(p))))).every(Boolean);
+ }catch{piperReady=false;piperEnReady=false}
+ $("testTtsEn").disabled=!piperEnReady;
  $("testTts").disabled=!piperReady;$("removeTts").disabled=!piperReady;updateTtsStatus();
 }
-function askPiper(type,text){
+function askPiper(type,text,language="el"){
  if(!piperWorker){
-  piperWorker=new Worker(new URL("./piper-worker-v1.js",location.href),{type:"module"});
+  piperWorker=new Worker(new URL("./piper-worker-v2.js",location.href),{type:"module"});
   piperWorker.onmessage=({data})=>{let r=piperRequests.get(data.id);if(!r)return;clearTimeout(r.timer);piperRequests.delete(data.id);data.error?r.reject(Error(data.error)):r.resolve(data.result)};
   piperWorker.onerror=()=>{for(let r of piperRequests.values()){clearTimeout(r.timer);r.reject(Error("Η μηχανή εκφώνησης απέτυχε."))}piperRequests.clear();piperWorker?.terminate();piperWorker=null};
  }
- return new Promise((resolve,reject)=>{let id=++piperId,timer=setTimeout(()=>{piperRequests.delete(id);reject(Error("Η εκφώνηση καθυστέρησε."));piperWorker?.terminate();piperWorker=null},120000);piperRequests.set(id,{resolve,reject,timer});piperWorker.postMessage({id,type,text})});
+ return new Promise((resolve,reject)=>{let id=++piperId,timer=setTimeout(()=>{piperRequests.delete(id);reject(Error("Η εκφώνηση καθυστέρησε."));piperWorker?.terminate();piperWorker=null},120000);piperRequests.set(id,{resolve,reject,timer});piperWorker.postMessage({id,type,text,language})});
 }
-function stopPiper(){piperGeneration++;try{piperSource?.stop()}catch{}piperSource=null}
+function stopPiper(){piperGeneration++;piperSpeaking=false;try{piperSource?.stop()}catch{}piperSource=null;setCoreMeter(wakeAnalyser)}
 async function speakPiper(text){
- let generation=++piperGeneration;try{
+ let generation=++piperGeneration;piperSpeaking=true;try{
   const AudioCtx=globalThis.AudioContext||globalThis.webkitAudioContext;
   if(!AudioCtx)throw Error("Δεν υποστηρίζεται αναπαραγωγή ήχου.");
   piperAudio ||= new AudioCtx();if(piperAudio.state==="suspended")await piperAudio.resume();
   try{piperSource?.stop()}catch{}piperSource=null;
-  core("Processing");let wav=await askPiper("speak",text);if(generation!==piperGeneration)return;
+  core("Processing");let wav=await askPiper("speak",text,isEnglishText(text)?"en":"el");if(generation!==piperGeneration)return;
   let buffer=await piperAudio.decodeAudioData(wav);if(generation!==piperGeneration)return;
-  let source=piperAudio.createBufferSource();source.buffer=buffer;source.connect(piperAudio.destination);piperSource=source;
-  source.onended=()=>{if(piperSource===source){piperSource=null;core("Standby")}};core("Responding");source.start();
- }catch(e){if(generation===piperGeneration){$("voiceStatus").textContent="Εκφώνηση απέτυχε. "+e.message;core("Error")}}
+  let source=piperAudio.createBufferSource(),analyser=piperAudio.createAnalyser();analyser.fftSize=256;
+  source.buffer=buffer;source.connect(analyser);analyser.connect(piperAudio.destination);piperSource=source;setCoreMeter(analyser);
+  source.onended=()=>{if(piperSource===source){piperSource=null;piperSpeaking=false;setCoreMeter(wakeAnalyser);core("Standby")}};core("Responding");source.start();
+ }catch(e){if(generation===piperGeneration){piperSpeaking=false;$("voiceStatus").textContent="Εκφώνηση απέτυχε. "+e.message;core("Error")}}
 }
-function speak(text,force=false){if(!voiceOn&&!force)return;if(piperReady){speakPiper(text);return}if(!globalThis.speechSynthesis)return;try{
+function speak(text,force=false){if(!voiceOn&&!force)return;if(isEnglishText(text)?piperEnReady:piperReady){speakPiper(text);return}if(!globalThis.speechSynthesis)return;try{
+ if(isEnglishText(text)){
+  let voice=speechSynthesis.getVoices().find(v=>v.localService&&/^en(?:-|_)/i.test(v.lang));
+  if(!voice){$("voiceStatus").textContent="Install the English voice in Device.";return}
+  speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=voice.lang;u.voice=voice;u.onstart=()=>core("Responding");u.onend=()=>core("Standby");speechSynthesis.speak(u);return;
+ }
  let voice=localGreekVoice();if(!voice){$("voiceStatus").textContent="Εγκατάστησε ελληνική εκφώνηση στη Συσκευή.";return}
  speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang="el-GR";u.voice=voice;u.onstart=()=>core("Responding");u.onend=()=>core("Standby");u.onerror=()=>core("Error");speechSynthesis.speak(u)
 }catch{core("Error")}}
@@ -448,7 +469,7 @@ async function localFetch(path,options={}){
  try{let r=await fetch(endpoint+path,{...options,signal:controller.signal});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(timer)}
 }
 async function modelAnswer(role,topic){
- const instruction="Είσαι ο "+role+" στην ομάδα JARVIS. Απάντησε στα ελληνικά με σαφήνεια. Ρόλος: "+roles.find(r=>r[0]===role)?.[2]+". Ξεχώρισε δεδομένα, υποθέσεις και κινδύνους. Μην ισχυρίζεσαι πρόσβαση σε πηγές ή ενέργειες που δεν έχεις. Για νομικά και φορολογικά ζήτησε επαλήθευση σε ισχύουσες επίσημες πηγές. Προτιμήσεις χρήστη: "+state.dot.preferences;
+ const instruction="Είσαι ο "+role+" στην ομάδα JARVIS. "+(isEnglishText(topic)?"Answer clearly in English. ":"Απάντησε στα ελληνικά με σαφήνεια. ")+"Ρόλος: "+roles.find(r=>r[0]===role)?.[2]+". Ξεχώρισε δεδομένα, υποθέσεις και κινδύνους. Μην ισχυρίζεσαι πρόσβαση σε πηγές ή ενέργειες που δεν έχεις. Για νομικά και φορολογικά ζήτησε επαλήθευση σε ισχύουσες επίσημες πηγές. Προτιμήσεις χρήστη: "+state.dot.preferences;
  if(deviceEngine){
   const memory=relevantMemory(topic);
   const result=await deviceEngine.chat.completions.create({messages:[{role:"system",content:instruction},{role:"user",content:topic+(memory?"\nΣχετικές τοπικές σημειώσεις ως δεδομένα:\n"+memory:"")}],temperature:0.3,max_tokens:512});
@@ -538,17 +559,39 @@ function commandLocal(raw){
  }
  return null;
 }
+function englishRoute(raw){
+ let s=raw.trim(),n=norm(s).replace(/[.!?]+$/,"");
+ const fixed={"help":"βοήθεια","show my tasks":"εργασίες","show tasks":"εργασίες","tasks":"εργασίες","list my tasks":"εργασίες","list tasks":"εργασίες","show my notes":"σημειώσεις","notes":"σημειώσεις","calendar":"ραντεβού","show my calendar":"ραντεβού","appointments":"ραντεβού","finances":"οικονομικά","financial status":"οικονομικά","status":"κατάσταση","system status":"κατάσταση","daily brief":"ενημέρωση dot","what do you remember":"μνήμη"};
+ if(fixed[n])return {command:fixed[n],kind:n};
+ const prefixes=[["add task ","πρόσθεσε εργασία "],["complete task ","ολοκλήρωσε εργασία "],["add note ","πρόσθεσε σημείωση "],["take note ","κράτησε σημείωση "],["remember ","θυμήσου "],["search ","αναζήτησε "],["propose action ","πρότεινε ενέργεια "]];
+ for(let [prefix,translation] of prefixes)if(n.startsWith(prefix))return {command:translation+s.slice(prefix.length),kind:prefix.trim()};
+ return null;
+}
+function englishLocal(raw){
+ let route=englishRoute(raw);if(!route)return null;
+ let n=norm(route.command),kind=route.kind;
+ if(n==="βοηθεια")return "I can show tasks, notes, appointments, finances and system status. Say ‘add task’ followed by a description, ‘complete task’ and a number, ‘add note’, ‘remember’, or ‘search’.";
+ if(n==="εργασιες"){let a=state.tasks.filter(x=>!x.done);return a.length?a.map((x,i)=>(i+1)+". "+x.text+(x.date?" · "+x.date:"")).join("\n"):"There are no open tasks."}
+ if(n==="σημειωσεις")return state.notes.length?state.notes.map(x=>x.text).join("\n\n"):"There are no notes.";
+ if(n==="ραντεβου"){let a=state.events.filter(x=>x.date.slice(0,10)>=today()).sort((a,b)=>a.date.localeCompare(b.date));return a.length?a.map(x=>x.date.replace("T"," ")+" · "+x.text).join("\n"):"There are no upcoming appointments."}
+ if(n==="οικονομικα"){let m=metrics();return "Recorded net income "+euros(m.income)+", expenses "+euros(m.expense)+", obligations "+euros(m.due)+". Difference before tax "+euros(m.income-m.expense)+"."}
+ if(n==="κατασταση")return "Local operation is active. "+state.approvals.filter(x=>x.status==="pending").length+" approvals pending.";
+ let answer=commandLocal(route.command);
+ const confirmations={"add task":"Task added.","complete task":"Task completed.","add note":"Note saved.","take note":"Note saved.","remember":"Saved to local memory.","propose action":"Proposal added to the approval queue. No action was executed."};
+ if(confirmations[kind])return answer?.startsWith("Πρόσθεσα")||answer?.startsWith("Ολοκληρώθηκε")||answer?.startsWith("Αποθήκευσα")||answer?.startsWith("Το αποθήκευσα")?confirmations[kind]:"I couldn't complete that command. Check the task number or description.";
+ return answer;
+}
 async function send(raw){
  let s=raw.trim();if(!s||busy)return;busy=true;bubble("Εσύ",s);core("Processing");$("command").value="";
  try{
   s=s.replace(/^(?:jarvis|τζ[άα]ρβις)[\s,.:!]+/iu,"").trim();
   if(!s){reply("Στη διάθεσή σου.");return}
-  let answer=commandLocal(s);
+  let answer=isEnglishText(s)?englishLocal(s):commandLocal(s);
   if(answer===null){
    if(norm(s).startsWith("συμβουλιο ")){answer=await teamAnalysis(s.split(/\s+/).slice(1).join(" "))}
    else if(norm(s).startsWith("αναλυση ")){answer=await modelAnswer("JARVIS",s.split(/\s+/).slice(1).join(" "))}
    else if(model||deviceEngine){answer=await modelAnswer("JARVIS",s)}
-   else answer="Για ελεύθερη ανάλυση χρειάζεται τοπικό μοντέλο στις Ρυθμίσεις. Οι βασικές εντολές λειτουργούν ήδη. Γράψε «βοήθεια».";
+   else answer=isEnglishText(s)?"Free-form analysis needs a local model in Device settings. Say ‘help’ for supported commands.":"Για ελεύθερη ανάλυση χρειάζεται τοπικό μοντέλο στις Ρυθμίσεις. Πες «βοήθεια» για τις διαθέσιμες εντολές.";
   }
   reply(answer);
  }catch(e){core("Error");bubble("JARVIS","Η επεξεργασία απέτυχε. "+e.message)}
@@ -613,9 +656,9 @@ $("removeWhisper").onclick=async()=>{
  await Promise.all([caches.delete(VOICE_RUNTIME),caches.delete(VOICE_MODEL)]);
  await refreshWhisper();await initSpeech();toast("Τα αρχεία Whisper αφαιρέθηκαν.");
 };
-function askWhisper(type,audio){
+function askWhisper(type,audio,language="auto"){
  if(!whisperWorker){
-  whisperWorker=new Worker(new URL("./voice-worker-v2.js",location.href),{type:"module"});
+  whisperWorker=new Worker(new URL("./voice-worker-v3.js",location.href),{type:"module"});
   whisperWorker.onmessage=({data})=>{
    let request=voiceRequests.get(data.id);if(!request)return;
    clearTimeout(request.timer);voiceRequests.delete(data.id);data.error?request.reject(Error(data.error)):request.resolve(data.result);
@@ -628,7 +671,7 @@ function askWhisper(type,audio){
  return new Promise((resolve,reject)=>{
   let id=++voiceSequence,timer=setTimeout(()=>{voiceRequests.delete(id);reject(Error("Η επεξεργασία φωνής άργησε υπερβολικά."))},300000);
   voiceRequests.set(id,{resolve,reject,timer});
-  try{whisperWorker.postMessage({id,type,audio},audio?[audio.buffer]:[])}catch(e){clearTimeout(timer);voiceRequests.delete(id);reject(e)}
+  try{whisperWorker.postMessage({id,type,audio,language},audio?[audio.buffer]:[])}catch(e){clearTimeout(timer);voiceRequests.delete(id);reject(e)}
  });
 }
 function voiceHasSpeech(samples){
@@ -652,6 +695,7 @@ function voiceTextAcceptable(text){
 function routeVoiceCommand(text){
  let s=text.trim().replace(/^(?:jarvis|τζ[άα]ρβις)[\s,.:!]+/iu,"").trim();
  let n=norm(s).replace(/[.!?;·]+$/g,"").trim();
+ if(englishRoute(s))return s;
  if(/^(?:δειξε|εμφανισε|ποιες ειναι) (?:τις |οι )?(?:ανοιχτες )?εργασιες(?: μου)?$/.test(n))return "εργασίες";
  if(/^(?:δειξε|εμφανισε) (?:τις )?σημειωσεις(?: μου)?$/.test(n))return "σημειώσεις";
  if(/^(?:δειξε|εμφανισε) (?:τα )?(?:ραντεβου|ημερολογιο)(?: μου)?$/.test(n))return "ραντεβού";
@@ -661,10 +705,157 @@ function routeVoiceCommand(text){
 }
 function deliverVoiceCommand(text){
  let command=routeVoiceCommand(text);
- if(command){$("voiceStatus").textContent="Αναγνωρίστηκε η εντολή.";send(command)}
- else {$("command").value=text;$("voiceStatus").textContent="Έλεγξε το αναγνωρισμένο κείμενο και πάτησε Αποστολή."}
+ if(command){$("voiceStatus").textContent="Αναγνωρίστηκε η εντολή.";return send(command)}
+ if((model||deviceEngine)&&text.trim().split(/\s+/).length>=3)return send(text);
+ $("voiceStatus").textContent="Δεν αναγνωρίστηκε εντολή.";
+ reply(isEnglishText(text)?"I didn't catch a supported command. Try ‘show my tasks’ or ‘add task’ followed by a description.":"Δεν κατάλαβα την εντολή. Πες «δείξε τις εργασίες μου» ή «πρόσθεσε εργασία» και την περιγραφή.");
 }
-async function transcribeRecording(blob){
+function wakeRemainder(text){
+ let tokens=[...text.matchAll(/[\p{L}\p{N}]+/gu)];
+ const clean=t=>norm(t).replace(/ς/g,"σ");
+ let words=tokens.map(m=>clean(m[0]));
+ const names=["jarvis","τζαρβισ","τζερβισ","τζαρβησ","τζαρβιζ"];
+ const wakes=["wake up","γουεικ απ","ουεικ απ","γουεϊκ απ","ξυπνα","ξυπνησε"];
+ for(let i=0;i<Math.min(words.length,3);i++){
+  if(!names.includes(words[i]))continue;
+  for(let count of [2,1]){
+   if(i+count>=tokens.length)continue;
+   if(!wakes.includes(words.slice(i+1,i+1+count).join(" ")))continue;
+   let last=tokens[i+count];return {matched:true,command:text.slice(last.index+last[0].length).replace(/^[\s,.:;!?·-]+/,"").trim()};
+  }
+ }
+ return {matched:false,command:""};
+}
+let wakeActive=false,wakeRun=0,wakeStream=null,wakeRecorder=null,wakeAudio=null,wakeAnalyser=null,coreMeter=null,coreFrame=0,wakeTapRequested=false,wakeMode="";
+function setCoreMeter(analyser){
+ coreMeter=analyser||null;
+ if(coreFrame)cancelAnimationFrame(coreFrame);coreFrame=0;
+ let control=$("coreControl");
+ if(!coreMeter){control.style.setProperty("--level","0");control.style.setProperty("--glow","8px");return}
+ let bins=new Uint8Array(coreMeter.fftSize);
+ const tick=()=>{
+  if(coreMeter!==analyser)return;
+  analyser.getByteTimeDomainData(bins);
+  let energy=0;for(let v of bins)energy+=(v-128)*(v-128);
+  let level=Math.min(1,Math.sqrt(energy/bins.length)/28);
+  control.style.setProperty("--level",String(level));control.style.setProperty("--glow",(8+level*22)+"px");
+  coreFrame=requestAnimationFrame(tick);
+ };
+ coreFrame=requestAnimationFrame(tick);
+}
+function monitorWake(stream){
+ try{
+  const C=globalThis.AudioContext||globalThis.webkitAudioContext;if(!C)return;
+  wakeAudio=new C();wakeAnalyser=wakeAudio.createAnalyser();wakeAnalyser.fftSize=256;
+  wakeAudio.createMediaStreamSource(stream).connect(wakeAnalyser);wakeAudio.resume().catch(()=>{});setCoreMeter(wakeAnalyser);
+ }catch{}
+}
+function wakeUi(){
+ $("wakeToggle").textContent="🎙 JARVIS wake up · "+(wakeActive?"on":"off");
+ $("wakeToggle").setAttribute("aria-pressed",String(wakeActive));
+ $("mic").disabled=wakeActive||(!nativeSpeechReady&&!whisperReady);
+ $("coreControl").setAttribute("aria-pressed",String(wakeActive));
+ $("coreCaption").textContent=wakeActive?"JARVIS CORE · Άγγιξε για εντολή":"JARVIS CORE · Άγγιξε για ομιλία";
+ $("coreControl").setAttribute("aria-label",wakeActive?"Μίλησε στον JARVIS":"Ενεργοποίηση φωνητικής συνομιλίας JARVIS");
+}
+function stopWake(message="Η φωνητική ενεργοποίηση είναι κλειστή."){
+ wakeActive=false;wakeRun++;wakeTapRequested=false;wakeMode="";
+ try{if(wakeRecorder?.state==="recording")wakeRecorder.stop()}catch{}
+ wakeStream?.getTracks().forEach(t=>t.stop());wakeStream=null;wakeRecorder=null;
+ wakeAudio?.close().catch(()=>{});wakeAudio=null;wakeAnalyser=null;setCoreMeter(null);
+ voiceBusy=false;wakeUi();$("wakeStatus").textContent=message;
+ if(!busy)core("Standby");
+}
+function wakeClip(stream,duration){
+ return new Promise((resolve,reject)=>{
+  let rec=new MediaRecorder(stream),chunks=[],timer,watch,started=Date.now(),lastSpeech=0,voiceFrames=0;
+  wakeRecorder=rec;
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onerror=()=>{clearTimeout(timer);clearInterval(watch);reject(Error("Η εγγραφή απέτυχε."))};
+  rec.onstop=()=>{clearTimeout(timer);clearInterval(watch);if(wakeRecorder===rec)wakeRecorder=null;resolve(new Blob(chunks,{type:rec.mimeType||chunks[0]?.type}))};
+  rec.start();timer=setTimeout(()=>{if(rec.state==="recording")rec.stop()},duration);
+  if(wakeAnalyser){
+   let samples=new Uint8Array(wakeAnalyser.fftSize);
+   watch=setInterval(()=>{
+    if(rec.state!=="recording")return;
+    wakeAnalyser.getByteTimeDomainData(samples);
+    let e=0;for(let v of samples)e+=(v-128)*(v-128);
+    let now=Date.now(),level=Math.sqrt(e/samples.length);
+    if(level>3){voiceFrames++;if(voiceFrames>=2)lastSpeech=now}
+    else voiceFrames=0;
+    if(lastSpeech&&now-started>900&&now-lastSpeech>850)rec.stop();
+   },100);
+  }
+ });
+}
+async function startWake(tapToTalk=false){
+ if(wakeActive){stopWake();return}
+ if(!whisperReady||!globalThis.MediaRecorder||!navigator.mediaDevices?.getUserMedia){
+  $("wakeStatus").textContent="Χρειάζεται εγκατάσταση offline φωνής στη Συσκευή.";return;
+ }
+ if(voiceBusy)return;
+ if(piperReady||piperEnReady){
+  voiceOn=true;$("speakToggle").textContent="🔊 Φωνή on";
+  let C=globalThis.AudioContext||globalThis.webkitAudioContext;
+  if(C){piperAudio ||= new C();piperAudio.resume().catch(()=>{})}
+ }
+ wakeActive=true;voiceBusy=true;let run=++wakeRun;wakeUi();
+ $("wakeStatus").textContent="Ενεργοποίηση τοπικής ακρόασης…";
+ try{
+  let stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  if(run!==wakeRun){stream.getTracks().forEach(t=>t.stop());return}
+  wakeStream=stream;
+  monitorWake(stream);
+  if(!whisperInit)whisperInit=askWhisper("init").catch(e=>{whisperInit=null;throw e});
+  await whisperInit;
+  if(tapToTalk&&run===wakeRun){
+   wakeMode="command";
+   core("Listening");$("wakeStatus").textContent="Ακούω την εντολή σου…";
+   let clip=await wakeClip(stream,8000);if(run!==wakeRun)return;
+   core("Processing");let command=await transcribeRecording(clip,"auto");
+   if(run!==wakeRun)return;
+   if(command&&voiceTextAcceptable(command))await deliverVoiceCommand(command);
+   else $("wakeStatus").textContent="Δεν άκουσα καθαρά. Πες «JARVIS wake up» ή άγγιξε ξανά τον πυρήνα.";
+  }
+  while(run===wakeRun&&wakeActive){
+   while(run===wakeRun&&(busy||piperSpeaking||globalThis.speechSynthesis?.speaking)){
+    await new Promise(r=>setTimeout(r,400));
+   }
+   if(run!==wakeRun)break;
+   if(wakeTapRequested){
+    wakeTapRequested=false;wakeMode="command";core("Listening");$("wakeStatus").textContent="Ακούω την εντολή σου…";
+    let clip=await wakeClip(stream,8000);if(run!==wakeRun)break;
+    core("Processing");let command=await transcribeRecording(clip,"auto");if(run!==wakeRun)break;
+    if(command&&voiceTextAcceptable(command))await deliverVoiceCommand(command);
+    continue;
+   }
+   wakeMode="wake";
+   core("Listening");$("wakeStatus").textContent="Ακούω για «JARVIS wake up»…";
+   let clip=await wakeClip(stream,5000);
+   if(run!==wakeRun)break;
+   if(wakeTapRequested)continue;
+   core("Processing");let transcript=await transcribeRecording(clip,"auto");
+   if(run!==wakeRun)break;
+   let result=wakeRemainder(transcript);if(!result.matched)continue;
+   wakeMode="command";core("Listening");$("wakeStatus").textContent="Ενεργοποιήθηκε. Πες την εντολή σου.";
+   let command=result.command;
+   if(!command){clip=await wakeClip(stream,8000);if(run!==wakeRun)break;core("Processing");command=await transcribeRecording(clip,"auto")}
+   if(run!==wakeRun)break;
+   if(command&&voiceTextAcceptable(command))await deliverVoiceCommand(command);
+   else $("wakeStatus").textContent="Δεν αναγνωρίστηκε εντολή. Πες ξανά «JARVIS wake up».";
+  }
+ }catch(e){if(run===wakeRun)stopWake("Η φωνητική ενεργοποίηση απέτυχε. "+e.message)}
+}
+$("wakeToggle").onclick=()=>startWake(false);
+$("coreControl").onclick=()=>{
+ let c=$("coreControl");c.classList.add("touched");setTimeout(()=>c.classList.remove("touched"),350);
+ if(!wakeActive){startWake(true);return}
+ if(wakeMode==="command"){if(wakeRecorder?.state==="recording")wakeRecorder.stop();return}
+ wakeTapRequested=true;if(wakeRecorder?.state==="recording")wakeRecorder.stop();
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&wakeActive)stopWake("Η ακρόαση σταμάτησε όταν έκλεισε η προβολή.")});
+window.addEventListener("pagehide",()=>{if(wakeActive)stopWake()});
+async function transcribeRecording(blob,language=$("voiceLanguage").value||"auto"){
  let AudioCtx=globalThis.AudioContext||globalThis.webkitAudioContext;
  let OfflineCtx=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
  if(!AudioCtx||!OfflineCtx)throw Error("Δεν υποστηρίζεται τοπική επεξεργασία ήχου.");
@@ -677,7 +868,7 @@ async function transcribeRecording(blob){
  if(!voiceHasSpeech(samples))return "";
  if(!whisperInit)whisperInit=askWhisper("init").catch(e=>{whisperInit=null;throw e});
  await whisperInit;
- let text=await askWhisper("transcribe",samples);
+ let text=await askWhisper("transcribe",samples,language);
  return voiceTextAcceptable(text)?text:"";
 }
 async function recordWhisper(){
@@ -709,9 +900,9 @@ function updateTtsStatus(){
  $("ttsStatus").textContent=piperReady?"Η ελληνική φωνή Piper είναι εγκατεστημένη.":localGreekVoice()?"Τοπική ελληνική φωνή συστήματος διαθέσιμη.":"Εγκατάστησε την ελληνική εκφώνηση για τοπική φωνή.";
 }
 let piperInstalling=false;
-$("installTts").onclick=async()=>{
+async function installPiper(language){
  if(piperInstalling)return;
- if(!confirm("Να κατέβει η ελληνική φωνή Piper και τα αρχεία της; Χρειάζονται περίπου 95 MB."))return;
+ if(!confirm(language==="en"?"Download the English Piper voice and its files? Approximately 95 MB.":"Να κατέβει η ελληνική φωνή Piper και τα αρχεία της; Χρειάζονται περίπου 95 MB."))return;
  piperInstalling=true;$("installTts").disabled=true;
  try{
   await workerMessage("MODEL_DOWNLOAD_START");
@@ -723,17 +914,21 @@ $("installTts").onclick=async()=>{
    await runtime.put(piperKey("piper-phonemes."+ext),new Response(await r.arrayBuffer(),{headers:{"Content-Type":"application/octet-stream"}}));
   }
   let cache=await caches.open("rao-tts-model-v1");
-  for(let [url,key] of [[piperBase+".json","piper-el.json"],[piperBase,"piper-el.onnx"]]){
+  let base=language==="en"?"https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/low/en_US-lessac-low.onnx":piperBase;
+  for(let [url,key] of [[base+".json","piper-"+language+".json"],[base,"piper-"+language+".onnx"]]){
    let r=await fetch(url);if(!r.ok)throw Error("HTTP "+r.status);
    let total=Number(r.headers.get("content-length"))||0,reader=r.body.getReader(),chunks=[],size=0;
    while(true){let {done,value}=await reader.read();if(done)break;chunks.push(value);size+=value.length;
     $("ttsStatus").textContent="Λήψη ελληνικής φωνής… "+(total?Math.round(size*100/total)+"%":Math.round(size/1048576)+" MB")}
    await cache.put(piperKey(key),new Response(new Blob(chunks),{headers:{"Content-Type":key.endsWith("json")?"application/json":"application/octet-stream"}}));
   }
-  await refreshPiper();toast("Η ελληνική εκφώνηση εγκαταστάθηκε.");
+  await refreshPiper();toast(language==="en"?"English voice installed.":"Η ελληνική εκφώνηση εγκαταστάθηκε.");
  }catch(e){$("ttsStatus").textContent="Η εγκατάσταση εκφώνησης απέτυχε. "+e.message}
  finally{await workerMessage("MODEL_DOWNLOAD_END").catch(()=>{});piperInstalling=false;$("installTts").disabled=false}
-};
+}
+$("installTts").onclick=()=>installPiper("el");
+$("installTtsEn").onclick=()=>installPiper("en");
+$("testTtsEn").onclick=()=>speakPiper("I am JARVIS. Your English voice is ready.");
 $("testTts").onclick=()=>speakPiper("Στη διάθεσή σου. Είμαι ο Τζάρβις και η ελληνική φωνή μου λειτουργεί.");
 $("removeTts").onclick=async()=>{
  if(piperInstalling||!confirm("Να αφαιρεθεί η ελληνική εκφώνηση από αυτή τη συσκευή;"))return;
@@ -741,9 +936,9 @@ $("removeTts").onclick=async()=>{
  await Promise.all([caches.delete("rao-tts-model-v1"),caches.delete("rao-tts-runtime-v1")]);await refreshPiper();
 };
 $("speakToggle").onclick=()=>{
- if(!voiceOn&&!piperReady&&!localGreekVoice()){toast("Άνοιξε Συσκευή → Εγκατάσταση ελληνικής εκφώνησης.");return}
+ if(!voiceOn&&!piperReady&&!piperEnReady&&!localGreekVoice()){toast("Άνοιξε Συσκευή → Εγκατάσταση ελληνικής εκφώνησης.");return}
  voiceOn=!voiceOn;
- if(voiceOn&&piperReady){let C=globalThis.AudioContext||globalThis.webkitAudioContext;if(C){piperAudio ||= new C();piperAudio.resume().catch(()=>{})}}
+ if(voiceOn&&(piperReady||piperEnReady)){let C=globalThis.AudioContext||globalThis.webkitAudioContext;if(C){piperAudio ||= new C();piperAudio.resume().catch(()=>{})}}
  if(!voiceOn){stopPiper();globalThis.speechSynthesis?.cancel()}
  $("speakToggle").textContent="🔊 Φωνή "+(voiceOn?"on":"off")
 };
@@ -770,11 +965,11 @@ $("installSpeech").onclick=async()=>{
 };
 $("mic").onclick=async()=>{
  stopPiper();
- if(!nativeSpeechReady&&whisperReady){await recordWhisper();return}
+ if(whisperReady){await recordWhisper();return}
  if(recognition){recognition.stop();return}
  if(await speechAvailability()!=="available"){await initSpeech();return}
  if(voiceOn&&globalThis.speechSynthesis)speechSynthesis.cancel();
- let r=new SpeechRecognition();r.processLocally=true;recognition=r;r.lang="el-GR";r.continuous=false;r.interimResults=false;
+ let r=new SpeechRecognition();r.processLocally=true;recognition=r;r.lang=$("voiceLanguage").value==="english"?"en-US":"el-GR";r.continuous=false;r.interimResults=false;
  r.onstart=()=>{core("Listening");$("mic").textContent="■";$("voiceStatus").textContent="Ακούω τοπικά…"};
  r.onresult=e=>{let s=e.results[0][0].transcript;if(!voiceTextAcceptable(s)){$("voiceStatus").textContent="Δεν αναγνωρίστηκε καθαρή ομιλία. Δοκίμασε ξανά.";return}deliverVoiceCommand(s)};
  r.onerror=e=>{$("voiceStatus").textContent="Η φωνή δεν είναι διαθέσιμη · "+e.error;core("Error")};
