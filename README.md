@@ -1,36 +1,29 @@
-# 🦇 WAYNE COMMAND CENTER
+# RAO COMMAND CENTER
 
-## AI COLLABORATION SYSTEM
+**RAO Logistics · Supply Chain Partners**
 
-Welcome to Wayne Command Center.
+Ο JARVIS είναι ο κεντρικός προσωπικός βοηθός. Η διαχείριση της RAO Logistics αποτελεί σημαντική ενότητα του Command Center.
 
-A unified AI platform designed to bring multiple AI assistants together.
+## Εκκίνηση
 
-### CORE SYSTEMS
+Άνοιξε το `index.html` σε σύγχρονο browser. Η εφαρμογή λειτουργεί τοπικά χωρίς εγκατάσταση ή υποχρεωτικό API.
 
-- ChatGPT – OpenAI integration
-- Claude – Anthropic integration
-- AI Coordinator
-- Shared Memory
-- Multi-Agent Collaboration
-- Automated Workflows
-- GitHub Integration
-- Mobile & Desktop Access
+## Λειτουργίες
 
-### PROJECT GOALS
+- Ελληνικές γραπτές εντολές και προαιρετική φωνητική είσοδος και εκφώνηση, ανάλογα με την υποστήριξη του browser.
+- Προσωπικές εργασίες, ραντεβού, σημειώσεις και τοπική αναζήτηση.
+- RAO Logistics με οικονομικές εγγραφές, ΦΠΑ, προμήθειες διανομέων, οφειλές και tips.
+- Συμβούλιο JARVIS, STRATEGOS, DEVIL’S ADVOCATE, TAX EATER, MONEY MANAGER, PROFIT HUNTER και SECURITY.
+- Ουρά εγκρίσεων, καταγραφή ενεργειών και εξαγωγή/επαναφορά JSON.
 
-1. Connect ChatGPT and Claude.
-2. Enable AI-to-AI collaboration.
-3. Create a shared knowledge system.
-4. Automate task delegation.
-5. Build a web-based control center.
+## Τοπική λειτουργία και όρια
 
-### DEVELOPMENT STATUS
+Οι βασικοί έλεγχοι χρησιμοποιούν κανόνες. Προαιρετικά μπορείς να συνδέσεις ήδη εγκατεστημένο τοπικό μοντέλο Ollama από τις Ρυθμίσεις. Οι συνδέσεις ChatGPT και Claude παραμένουν ανενεργές.
 
-Project initialized.
+Τα δεδομένα αποθηκεύονται στον browser. Δεν υπάρχει συγχρονισμός μεταξύ συσκευών. Κράτησε ιδιωτικό αντίγραφο ασφαλείας. Η αναγνώριση φωνής μπορεί να χρησιμοποιεί υπηρεσία του browser.
 
-Next: Build the application and configure secure API integrations.
+Οι οικονομικοί υπολογισμοί είναι ενδεικτικοί. Οι εγκρίσεις καταγράφονται τοπικά και δεν εκτελούν πληρωμές, κλήσεις, αγορές ή αποστολές.
 
-### SECURITY
+## Ασφάλεια
 
-API keys and passwords must never be stored in this repository.
+Μην προσθέτεις κωδικούς, API keys ή ιδιωτικά στοιχεία πελατών, διανομέων και οικονομικών στο δημόσιο αποθετήριο.
