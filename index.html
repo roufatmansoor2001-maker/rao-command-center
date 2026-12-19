@@ -20,6 +20,17 @@ main{padding:clamp(16px,3vw,42px);min-width:0}.top{display:flex;align-items:cent
 @media(max-width:850px){.shell{grid-template-columns:1fr}aside{height:auto;position:static;border-right:0;border-bottom:1px solid var(--line);padding:12px 14px}.brand,.sidefoot{display:none}.mobilebrand{display:block;font-weight:750;letter-spacing:.06em}.nav{display:flex;overflow:auto;margin-top:8px;gap:4px}.nav button{white-space:nowrap;padding:8px 10px;font-size:12px}.nav svg{width:15px;height:15px}main{padding:16px}.top{margin-bottom:15px}}
 @media(max-width:540px){.hero{grid-template-columns:1fr minmax(110px,36%);min-height:170px;padding:15px}.hero h1{font-size:24px}.hero-copy p{font-size:12px}.grid,.two{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:14px}.fieldgrid{grid-template-columns:1fr}.top .pill{white-space:normal}.core-caption{font-size:7px}.desk .row{flex-wrap:nowrap}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
+.corewrap svg .orbit-outer,.corewrap svg .orbit-inner,.corewrap svg .core-pulse{transform-box:view-box;transform-origin:160px 160px}
+.orbit-outer{animation:jarvis-orbit 13s linear infinite}
+.orbit-inner{animation:jarvis-orbit 9s linear infinite reverse}
+.core-pulse{animation:jarvis-pulse 2.8s ease-out infinite}
+.hero[data-state="Listening"] .orbit-outer,.hero[data-state="Processing"] .orbit-outer{animation-duration:3s}
+.hero[data-state="Listening"] .core-pulse,.hero[data-state="Responding"] .core-pulse{animation-duration:.9s}
+.hero[data-state="Processing"] .orbit-inner{animation-duration:2s}
+@keyframes jarvis-orbit{to{transform:rotate(360deg)}}
+@keyframes jarvis-pulse{0%{transform:scale(.72);opacity:.85}85%,100%{transform:scale(1.16);opacity:0}}
+@media(max-width:540px){.hero{grid-template-columns:1fr minmax(130px,42%);min-height:190px}}
+@media(prefers-reduced-motion:reduce){.orbit-outer,.orbit-inner,.core-pulse{animation:none!important}}
 </style>
 </head>
 <body>
@@ -112,7 +123,7 @@ main{padding:clamp(16px,3vw,42px);min-width:0}.top{display:flex;align-items:cent
   </div>
   <div class="section panel"><h2>Φωνή JARVIS</h2>
    <p class="muted">Εγκατάστησε προαιρετικά το Whisper για τοπική ελληνική υπαγόρευση. Η ηχογράφηση επεξεργάζεται στη συσκευή. Η λήψη χρειάζεται σύνδεση και περίπου 50–70 MB χώρου.</p>
-   <div class="row"><button id="installWhisper" class="primary">Εγκατάσταση offline φωνής</button><button id="removeWhisper">Αφαίρεση φωνής</button></div>
+   <div class="row"><button id="installWhisper" class="primary">Εγκατάσταση offline φωνής</button><button id="testWhisper">Έλεγχος μοντέλου</button><button id="removeWhisper">Αφαίρεση φωνής</button></div>
    <div id="whisperStatus" class="statusline" aria-live="polite">Έλεγχος…</div>
    <p class="muted">Για εκφώνηση ενεργοποίησε ελληνική φωνή στη συσκευή και πάτησε «Φωνή on» στην αρχική. Η συσκευή πρέπει να προσφέρει τοπική φωνή στον browser.</p>
    <div id="ttsStatus" class="statusline" aria-live="polite"></div>
@@ -176,7 +187,9 @@ function drawCore(){
  svg+='<circle class="core-light" cx="160" cy="160" r="80" fill="#23bfff" opacity=".3" filter="url(#glow)"/><circle cx="160" cy="160" r="73" fill="url(#orb)" stroke="#59d7ff" stroke-width="1"/>';
  for(let i=0;i<8;i++){let r=15+i*10;svg+='<circle cx="160" cy="160" r="'+r+'" fill="none" stroke="#8beaff" stroke-opacity="'+(.2+i*.045)+'" stroke-width="1" stroke-dasharray="'+(i%2?"3 4":"none")+'"/>'}
  for(let i=0;i<7;i++){let rx=9+i*9;svg+='<ellipse cx="160" cy="160" rx="'+rx+'" ry="71" fill="none" stroke="#91eaff" stroke-opacity=".22"/><ellipse cx="160" cy="160" rx="71" ry="'+rx+'" fill="none" stroke="#91eaff" stroke-opacity=".18"/>'}
- svg+='<circle class="core-light" cx="160" cy="160" r="9" fill="#dbfbff"/>';s.innerHTML=svg;
+ svg+='<g class="orbit-outer" fill="none" stroke="#69e8ff" stroke-width="2.5"><circle cx="160" cy="160" r="130" stroke-dasharray="30 65 9 100 19 75 28 120" opacity=".8"/><circle cx="290" cy="160" r="4" fill="#b9f5ff" stroke="none"/></g>';
+ svg+='<g class="orbit-inner" fill="none" stroke="#a2eaff" stroke-width="2"><circle cx="160" cy="160" r="91" stroke-dasharray="12 35 4 25" opacity=".8"/><circle cx="69" cy="160" r="3" fill="#d9fbff" stroke="none"/></g>';
+ svg+='<circle class="core-pulse" cx="160" cy="160" r="70" fill="none" stroke="#77eaff" stroke-width="2"/><circle class="core-light" cx="160" cy="160" r="9" fill="#dbfbff"/>';s.innerHTML=svg;
 }
 function core(s){$("hero").dataset.state=s;$("coreState").textContent=s}
 function bubble(who,text){let b=el("div",undefined,"bubble "+(who==="Εσύ"?"user":""));b.append(el("small",who),document.createTextNode(text));
@@ -358,7 +371,8 @@ async function initOffline(){
  const status=$("offlineStatus");
  if(!("serviceWorker" in navigator)||!globalThis.isSecureContext){status.textContent="Offline εγκατάσταση απαιτεί HTTPS ή localhost.";return}
  try{
-  await navigator.serviceWorker.register("./sw.js");
+  let registration=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});
+  registration.update().catch(()=>{});
   await navigator.serviceWorker.ready;
   const update=()=>{status.textContent=(navigator.onLine?"Online":"Offline")+" · "+(navigator.serviceWorker.controller?"Τοπική εφαρμογή έτοιμη":"Επαναφόρτωσε για offline λειτουργία")};
   update();addEventListener("online",update);addEventListener("offline",update);navigator.serviceWorker.addEventListener("controllerchange",update);
@@ -492,6 +506,8 @@ function commandLocal(raw){
 async function send(raw){
  let s=raw.trim();if(!s||busy)return;busy=true;bubble("Εσύ",s);core("Processing");$("command").value="";
  try{
+  s=s.replace(/^(?:jarvis|τζ[άα]ρβις)[\s,.:!]+/iu,"").trim();
+  if(!s){reply("Στη διάθεσή σου.");return}
   let answer=commandLocal(s);
   if(answer===null){
    if(norm(s).startsWith("συμβουλιο ")){answer=await teamAnalysis(s.split(/\s+/).slice(1).join(" "))}
@@ -507,7 +523,7 @@ form("commandForm",()=>send($("command").value));
 $("help").onclick=()=>reply(helpText);
 const SpeechRecognition=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
 const VOICE_RUNTIME="rao-voice-runtime-v1",VOICE_MODEL="rao-voice-model-v1";
-const voiceAssets=["voice-worker.js","ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm"];
+const voiceAssets=["ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm"];
 const voiceFiles=["config.json","generation_config.json","preprocessor_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx"];
 const voiceUrl=f=>"https://huggingface.co/Xenova/whisper-tiny/resolve/main/"+f;
 let whisperReady=false,nativeSpeechReady=false,whisperWorker=null,whisperInit=null,voiceRecorder=null,voiceTimer,voiceBusy=false;
@@ -520,6 +536,7 @@ async function whisperCached(){
 }
 async function refreshWhisper(){
  try{whisperReady=await whisperCached()}catch{whisperReady=false}
+ $("testWhisper").disabled=!whisperReady;
  $("whisperStatus").textContent=whisperReady?"Whisper αποθηκευμένο στη συσκευή.":"Whisper δεν έχει εγκατασταθεί.";
 }
 $("installWhisper").onclick=async()=>{
@@ -546,6 +563,15 @@ $("installWhisper").onclick=async()=>{
  }catch(e){$("whisperStatus").textContent="Η εγκατάσταση απέτυχε. "+e.message+" Μπορείς να δοκιμάσεις ξανά."}
  finally{clearInterval(heartbeat);await workerMessage("MODEL_DOWNLOAD_END").catch(()=>{});voiceBusy=false;$("installWhisper").disabled=$("removeWhisper").disabled=false}
 };
+$("testWhisper").onclick=async()=>{
+ if(!whisperReady)return;
+ $("testWhisper").disabled=true;$("whisperStatus").textContent="Φόρτωση τοπικού μοντέλου…";
+ try{
+  if(!whisperInit)whisperInit=askWhisper("init").catch(e=>{whisperInit=null;throw e});
+  await whisperInit;$("whisperStatus").textContent="Το Whisper φορτώθηκε και είναι έτοιμο.";
+ }catch(e){$("whisperStatus").textContent="Αποτυχία φόρτωσης: "+e.message}
+ finally{$("testWhisper").disabled=false}
+};
 $("removeWhisper").onclick=async()=>{
  if(voiceBusy||voiceRecorder||!confirm("Να αφαιρεθούν τα τοπικά αρχεία Whisper; Θα χρειαστεί νέα λήψη για offline φωνή."))return;
  whisperWorker?.terminate();whisperWorker=null;whisperInit=null;
@@ -554,7 +580,7 @@ $("removeWhisper").onclick=async()=>{
 };
 function askWhisper(type,audio){
  if(!whisperWorker){
-  whisperWorker=new Worker(new URL("./voice-worker.js",location.href),{type:"module"});
+  whisperWorker=new Worker(new URL("./voice-worker-v2.js",location.href),{type:"module"});
   whisperWorker.onmessage=({data})=>{
    let request=voiceRequests.get(data.id);if(!request)return;
    clearTimeout(request.timer);voiceRequests.delete(data.id);data.error?request.reject(Error(data.error)):request.resolve(data.result);
@@ -598,7 +624,7 @@ async function recordWhisper(){
    clearTimeout(voiceTimer);stream.getTracks().forEach(t=>t.stop());voiceRecorder=null;$("mic").textContent="🎙";core("Processing");$("voiceStatus").textContent="Τοπική αναγνώριση…";
    try{
     let text=await transcribeRecording(new Blob(chunks,{type:recorder.mimeType||chunks[0]?.type}));
-    if(text){$("command").value=text;$("voiceStatus").textContent="Έλεγξε το κείμενο και πάτησε Αποστολή."}
+    if(text){$("voiceStatus").textContent="Αναγνωρίστηκε η εντολή.";core("Standby");await send(text)}
     else $("voiceStatus").textContent="Δεν αναγνωρίστηκε ομιλία. Δοκίμασε ξανά.";
     core("Standby");
    }catch(e){$("voiceStatus").textContent="Η αναγνώριση απέτυχε. "+e.message;core("Error")}
@@ -644,7 +670,7 @@ $("mic").onclick=async()=>{
  if(voiceOn&&globalThis.speechSynthesis)speechSynthesis.cancel();
  let r=new SpeechRecognition();r.processLocally=true;recognition=r;r.lang="el-GR";r.continuous=false;r.interimResults=false;
  r.onstart=()=>{core("Listening");$("mic").textContent="■";$("voiceStatus").textContent="Ακούω τοπικά…"};
- r.onresult=e=>{let s=e.results[0][0].transcript;$("command").value=s;$("voiceStatus").textContent="Έλεγξε το κείμενο και πάτησε Αποστολή."};
+ r.onresult=e=>{let s=e.results[0][0].transcript;$("voiceStatus").textContent="Αναγνωρίστηκε η εντολή.";send(s)};
  r.onerror=e=>{$("voiceStatus").textContent="Η φωνή δεν είναι διαθέσιμη · "+e.error;core("Error")};
  r.onend=()=>{recognition=null;$("mic").textContent="🎙";if($("coreState").textContent==="Listening")core("Standby")};
  try{r.start()}catch(e){recognition=null;core("Error");$("voiceStatus").textContent="Αδυναμία ενεργοποίησης μικροφώνου."}

@@ -1,10 +1,10 @@
-const CACHE = "rao-shell-v3-3";
+const CACHE = "rao-shell-v3-4";
 const VOICE_RUNTIME = "rao-voice-runtime-v1";
 const BASE = new URL("./", self.registration.scope);
-const ASSETS = ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "webllm.js"];
+const ASSETS = ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "webllm.js", "voice-worker-v2.js"];
 const leases = new Map();
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(p => new URL(p, BASE).href))).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(p => new Request(new URL(p, BASE).href, {cache:"reload"})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("rao-shell-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -28,6 +28,13 @@ self.addEventListener("fetch", event => {
     return;
   }
   if (event.request.method !== "GET") return;
+  if(event.request.mode === "navigate"){
+    event.respondWith(fetch(event.request,{cache:"no-cache"}).then(async response=>{
+      if(response.ok){let cache=await caches.open(CACHE);await cache.put(new URL("index.html",BASE).href,response.clone())}
+      return response;
+    }).catch(async()=>await caches.match(new URL("index.html",BASE).href,{cacheName:CACHE})||Response.error()));
+    return;
+  }
   const key = event.request.mode === "navigate" ? new URL("index.html", BASE).href : event.request;
   event.respondWith(caches.open(CACHE).then(async cache =>
     (await cache.match(key)) || (await caches.match(key, {cacheName: VOICE_RUNTIME})) || fetch(event.request)));
