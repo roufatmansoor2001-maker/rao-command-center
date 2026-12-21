@@ -64,14 +64,20 @@ async def _execute_background_run(request: RunRequest, run_id: str):
     try:
         await orchestrator.run(request, run_id=run_id, create_run=False)
     except Exception as exc:
-        # Keep the error visible in the run history without exposing provider response details.
-        event = AgentEvent(
-            run_id=run_id,
-            agent_id=AgentId.JARVIS,
-            status=AgentStatus.ERROR,
-            detail=f"Run failed ({type(exc).__name__}). Check server logs for the private diagnostic.",
+        # Preserve a specific failing-agent event when the orchestrator already recorded one.
+        history = store.get_run(run_id) or {}
+        has_error = any(
+            row.get("payload", {}).get("status") == AgentStatus.ERROR.value
+            for row in history.get("events", [])
         )
-        store.add_event(event)
+        if not has_error:
+            event = AgentEvent(
+                run_id=run_id,
+                agent_id=AgentId.JARVIS,
+                status=AgentStatus.ERROR,
+                detail=f"Run failed ({type(exc).__name__}). Check server logs for the private diagnostic.",
+            )
+            store.add_event(event)
         store.finish_run(run_id, "error")
 
 
