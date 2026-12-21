@@ -31,6 +31,39 @@ async def test_missing_adapter_blocks_instead_of_faking():
         await AgentOrchestrator().run(RunRequest(objective="Analyse the plan", agents=[AgentId.TAX_EATER]))
 
 
+@pytest.mark.asyncio
+async def test_sequential_agents_receive_persisted_handoffs_and_jarvis_synthesizes(tmp_path):
+    provider = FakeProvider()
+    store = EventStore(str(tmp_path / "handoff.sqlite3"))
+    orchestrator = AgentOrchestrator(
+        {
+            AgentId.STRATEGOS: provider,
+            AgentId.SECURITY: provider,
+            AgentId.JARVIS: provider,
+        },
+        store=store,
+    )
+
+    response = await orchestrator.run(
+        RunRequest(
+            objective="Assess the RAO rollout",
+            agents=[AgentId.STRATEGOS, AgentId.SECURITY],
+        ),
+        run_id="handoff-run",
+    )
+
+    assert response.status == "completed"
+    assert response.synthesis == "Test result for Master coordinator and final synthesis."
+    assert len(response.messages) == 1
+    assert response.messages[0].from_agent == AgentId.STRATEGOS
+    assert response.messages[0].to_agent == AgentId.SECURITY
+    history = store.get_run("handoff-run")
+    assert len(history["messages"]) == 1
+    assert history["run"]["status"] == "completed"
+    jarvis_results = [row for row in history["results"] if row["agent_id"] == "JARVIS"]
+    assert len(jarvis_results) == 1
+
+
 
 class FailingProvider:
     provider_name = "test-failure"
