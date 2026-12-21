@@ -18,7 +18,7 @@ async def test_dispatches_real_tasks_to_selected_adapters():
     orchestrator = AgentOrchestrator({AgentId.STRATEGOS: provider, AgentId.SECURITY: provider})
     response = await orchestrator.run(RunRequest(objective="Review the rollout",
         agents=[AgentId.STRATEGOS, AgentId.SECURITY]))
-    assert response.status == "completed"
+    assert response.status == "awaiting_jarvis_synthesis"
     assert response.assigned_agents == [AgentId.STRATEGOS, AgentId.SECURITY]
     assert len(response.results) == 2
     assert all(result.run_id == response.run_id for result in response.results)
