@@ -49,12 +49,11 @@ async def test_provider_failure_marks_run_error_and_identifies_failing_agent(tmp
 
     with pytest.raises(RuntimeError):
         await orchestrator.run(
-            RunRequest(objective="Test failure handling", agents=[AgentId.STRATEGOS])
+            RunRequest(objective="Test failure handling", agents=[AgentId.STRATEGOS]),
+            run_id="test-run-failure",
         )
 
-    history = store.get_run(
-        next(iter([row["run_id"] for row in store.get_run.__self__._connect().execute("SELECT run_id FROM runs")]))
-    )
+    history = store.get_run("test-run-failure")
     assert history["run"]["status"] == "error"
     errors = [row["payload"] for row in history["events"] if row["payload"]["status"] == AgentStatus.ERROR.value]
     assert len(errors) == 1
