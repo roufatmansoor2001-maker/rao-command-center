@@ -40,7 +40,7 @@ set_if_blank() {
       sed -i "s|^\${key}=.*|\${key}=\${value}|" "$UPSTREAM/.env"
     fi
   else
-    printf '%s=%s\\n' "$key" "$value" >> "$UPSTREAM/.env"
+    printf '%s=%s\n' "$key" "$value" >> "$UPSTREAM/.env"
   fi
 }
 
