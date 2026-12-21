@@ -88,3 +88,4 @@ class RunResponse(BaseModel):
     events: list[AgentEvent] = Field(default_factory=list)
     results: list[AgentResult] = Field(default_factory=list)
     synthesis: str | None = None
+    messages: list[AgentMessage] = Field(default_factory=list)
