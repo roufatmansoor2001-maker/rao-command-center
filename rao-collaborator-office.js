@@ -15,6 +15,7 @@ const team=[
 const css=[
 "#home .hero,#rao-agent-constellation{display:none!important}",
 "#rao-office{display:grid;gap:18px}",
+"#rao-agent-private-room{margin:14px 0;padding:18px;border:1px solid rgba(112,190,229,.25);border-radius:18px;background:linear-gradient(145deg,#102239,#091725)}#rao-agent-private-room[hidden]{display:none}#rao-agent-private-room textarea{width:100%;min-height:120px}#privateRoomOutput{white-space:pre-wrap;line-height:1.55;margin-top:12px}",
 ".office-voice-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.office-voice-controls #voiceLanguage{max-width:180px}.office-voice-controls .statusline{flex-basis:100%;font-size:11px}",
 ".office-top{display:flex;justify-content:space-between;align-items:center;gap:12px}",
 ".office-kicker{font-size:10px;letter-spacing:.2em;color:#82dff5;font-weight:800}",
@@ -52,11 +53,20 @@ n===6?'<path d="M25 44Q22 12 50 10Q79 12 76 44L70 34Q54 24 31 37Z" fill="'+a.hai
 return '<svg class="portrait" viewBox="0 0 100 112" role="img" aria-label="'+a.name+' portrait"><defs><linearGradient id="portrait-bg-'+a.id+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+a.color+'" stop-opacity=".38"/><stop offset="1" stop-color="#0b1727" stop-opacity=".05"/></linearGradient></defs><path d="M50 3C78 3 97 24 97 53S78 105 50 105 3 82 3 53 22 3 50 3Z" fill="url(#portrait-bg-'+a.id+')" stroke="'+a.color+'" stroke-opacity=".55"/><path d="M12 108Q14 79 35 73L50 81 65 73Q86 79 88 108Z" fill="'+a.coat+'" stroke="'+a.color+'" stroke-opacity=".65"/><path d="M43 69L50 83 58 69" fill="none" stroke="'+a.skin+'" stroke-width="7"/><path d="M42 79L50 91 58 79" fill="none" stroke="'+a.color+'" stroke-width="2" opacity=".8"/><path d="M34 41Q34 32 43 32H58Q67 32 67 42V54Q65 68 51 70Q37 68 34 54Z" fill="'+a.skin+'"/>'+fringe+'<path d="M40 49h5M57 49h5" stroke="#1b2633" stroke-width="2.5" stroke-linecap="round"/><path d="M49 49l-2 8 5 1" stroke="#7b5144" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M45 62Q51 66 57 62" stroke="#713f3b" stroke-width="1.8" fill="none" stroke-linecap="round"/>'+glasses+beard+'<path d="M19 97Q50 85 81 97" fill="none" stroke="'+a.color+'" stroke-opacity=".45"/><circle cx="82" cy="19" r="3" fill="'+a.color+'"/></svg>';
 }
 function openRoom(a){
+const nav=document.querySelector('#nav [data-go="council"]');if(nav)nav.click();
 const sel=$("role");if(sel){const o=[...sel.options].find(x=>x.value===a.role);if(o)sel.value=a.role}
 const title=$("councilRoomTitle"),desc=$("councilRoomDesc"),face=$("councilRoomFace");
 if(title)title.textContent=a.name+" · PRIVATE ROOM";if(desc)desc.textContent=a.desc;if(face)face.innerHTML=portrait(a);
+const room=$("rao-agent-private-room"),form=$("councilForm");
+if(room){room.hidden=false;room.dataset.agentId=a.id;$("privateRoomName").textContent=a.name;$("privateRoomRole").textContent=a.title;$("privateRoomDesc").textContent=a.desc;$("privateRoomMission").value="";$("privateRoomMission").placeholder="Η αποστολή σου προς "+a.name+"…";$("privateRoomOutput").textContent="Ο χώρος είναι έτοιμος. Επίλεξε τοπική ανάλυση ή πραγματική εκτέλεση μέσω backend.";}
+if(form)form.hidden=true;
+if($("privateRoomMission"))$("privateRoomMission").focus({preventScroll:true});
+}
+function openCouncilHall(){
 const nav=document.querySelector('#nav [data-go="council"]');if(nav)nav.click();
-if($("mission")){$("mission").placeholder="Περιέγραψε την αποστολή για "+a.name+"…";$("mission").focus({preventScroll:true})}
+const room=$("rao-agent-private-room"),form=$("councilForm");if(room)room.hidden=true;if(form)form.hidden=false;
+const title=$("councilRoomTitle"),desc=$("councilRoomDesc"),face=$("councilRoomFace");
+if(title)title.textContent="JARVIS · COUNCIL HALL";if(desc)desc.textContent="Παράλληλη ανάλυση ειδικών και τελική σύνθεση JARVIS.";if(face)face.innerHTML=portrait(team[0]);
 }
 function person(a){
 const b=document.createElement("button");b.type="button";b.className="office-person";b.style.setProperty("--person-color",a.color);b.setAttribute("aria-label","Άνοιγμα χώρου "+a.name);
@@ -71,16 +81,21 @@ office.innerHTML='<div class="office-top"><div><div class="office-kicker">RAO LO
 home.replaceChildren(office);$("office-master-face").innerHTML=portrait(team[0]);if(liveCore)$("office-orbit-face").append(liveCore);else $("office-orbit-face").innerHTML=portrait(team[0]);team.slice(1).forEach(a=>$("office-team").append(person(a)));
 if(oldChat)$("office-chat-slot").append(oldChat);if(command)$("office-command-slot").append(command);
 const voice=document.createElement("div");voice.className="office-voice-controls";[mic,speakToggle,wakeToggle,help,installSpeech,voiceLanguage,wakeStatus,voiceStatus].forEach(node=>{if(node)voice.append(node)});$("office-voice-slot").append(voice);
-$("office-talk").addEventListener("click",()=>$("command")?.focus());$("office-council").addEventListener("click",()=>openRoom(team[0]));
+$("office-talk").addEventListener("click",()=>$("command")?.focus());$("office-council").addEventListener("click",openCouncilHall);
 }
 const council=$("council");
 if(council){
 const head=document.createElement("div");head.className="office-council-head";head.innerHTML='<div id="councilRoomFace">'+portrait(team[0])+'</div><div><div class="office-kicker">PRIVATE WORKSPACE</div><h1 id="councilRoomTitle">JARVIS · COUNCIL HALL</h1><p id="councilRoomDesc" class="muted">Επίλεξε ειδικό για ατομική ανάλυση ή συγκέντρωσε όλη την ομάδα.</p></div>';council.insertBefore(head,council.firstChild);
+const privateRoom=document.createElement("section");privateRoom.id="rao-agent-private-room";privateRoom.className="office-room-card";privateRoom.hidden=true;privateRoom.innerHTML='<div class="office-kicker">PRIVATE AGENT CHANNEL</div><h2 id="privateRoomName">AGENT</h2><div class="office-room-label" id="privateRoomRole"></div><p class="muted" id="privateRoomDesc"></p><label for="privateRoomMission">Αποστολή</label><textarea id="privateRoomMission" maxlength="6000" rows="5" placeholder="Γράψε την αποστολή για τον ειδικό…"></textarea><div class="office-master-actions"><button type="button" class="primary" id="privateRoomLocal">Τοπική ανάλυση</button><button type="button" id="privateRoomLive">Πραγματική εκτέλεση Agent</button><button type="button" id="privateRoomCouncil">Επιστροφή στο Council Hall</button></div><div class="rr-state" id="privateRoomOutput" aria-live="polite">Ο χώρος είναι έτοιμος.</div>';head.insertAdjacentElement("afterend",privateRoom);
+$("privateRoomLocal").addEventListener("click",()=>{const a=team.find(x=>x.id===privateRoom.dataset.agentId);if(!a)return;const topic=$("privateRoomMission").value.trim();if(!topic){$("privateRoomOutput").textContent="Γράψε πρώτα την αποστολή.";return;}const sel=$("role");if(sel)sel.value=a.role;$("mission").value=topic;$("privateRoomOutput").textContent="Η τοπική ανάλυση εκτελείται…";$("councilForm").requestSubmit();});
+$("privateRoomLive").addEventListener("click",()=>{const a=team.find(x=>x.id===privateRoom.dataset.agentId);const topic=$("privateRoomMission").value.trim();if(!a||!topic){$("privateRoomOutput").textContent="Συμπλήρωσε την αποστολή.";return;}$("mission").value=topic;$("privateRoomOutput").textContent="Αποστολή στο ιδιωτικό backend…";window.dispatchEvent(new CustomEvent("rao:private-agent-run",{detail:{agentId:a.id}}));$("rao-runtime-panel")?.scrollIntoView({behavior:"smooth",block:"nearest"});});
+$("privateRoomCouncil").addEventListener("click",openCouncilHall);
+if("MutationObserver" in window)new MutationObserver(()=>{if(!$("rao-agent-private-room").hidden)$("privateRoomOutput").textContent=$("councilOutput").textContent;}).observe($("councilOutput"),{childList:true,characterData:true,subtree:true});
 const h=[...council.querySelectorAll("h1")].find(x=>x!==head.querySelector("h1"));if(h)h.hidden=true;
 const note=council.querySelector(".notice");if(note){note.textContent="Κατάσταση runtime: η πραγματική ανάλυση μοντέλου απαιτεί σύνδεση μοντέλου. Χωρίς σύνδεση, οι απαντήσεις είναι τοπικοί κανόνες — όχι ανεξάρτητοι AI agents.";note.classList.add("office-room-label")}
 const tb=$("teamRun");if(tb)tb.textContent="Τοπική ανάλυση ομάδας";
 const submit=$("councilForm")?.querySelector('button[type="submit"],button:not([type])');if(submit)submit.textContent="Ατομική ανάλυση";
 const label=document.createElement("div");label.className="office-room-label";label.textContent="COUNCIL HALL · Τοπική ανάλυση ειδικών. Για πραγματικό backend runtime χρησιμοποίησε το Live Agent Runtime παρακάτω.";const agents=$("agents");if(agents)agents.insertAdjacentElement("afterend",label);
 }
-document.addEventListener("click",e=>{if(e.target.closest("[data-room='council']"))openRoom(team[0])});
+document.addEventListener("click",e=>{if(e.target.closest("[data-room='council']"))openCouncilHall()});
 })();
