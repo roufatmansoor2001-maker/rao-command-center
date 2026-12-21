@@ -65,7 +65,7 @@ This project should reuse proven open-source implementations where practical, ra
 - jarvis-agent-constellation.js adds the original RAO seven-core visual constellation, distinct agent colors, accessible selection, and links each specialist to the existing AI Council selector.
 - The JARVIS core state (Listening / Processing / Responding) is reflected on the master tile. Specialist tiles remain in standby until a real backend run reports activity.
 - index.html loads this module after the existing HUD. Existing tasks, notes, finance records, rider records, and agent identities are not replaced.
-- This is a frontend visual/selection layer only. It does not yet connect the UI to the backend /v1/runs endpoint, provide live SSE/WebSocket events, or create distinct per-agent speech voices.
+- The constellation is the frontend visual/selection layer; `jarvis-runtime-bridge.js` separately connects the AI Council to the backend run endpoints and reflects real persisted agent events. Live updates currently use polling, not SSE/WebSocket. Distinct per-agent speech voices are not implemented.
 
 ## RAO adaptation rules
 
