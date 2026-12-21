@@ -1,0 +1,48 @@
+name: RAO LibreChat foundation checks
+
+on:
+  push:
+    branches:
+      - rebuild/librechat-foundation
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".gitmodules"
+      - "deploy/librechat/**"
+      - ".github/workflows/rao-foundation-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compose-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout RAO and pinned LibreChat submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Check shell syntax and required RAO assets
+        run: |
+          bash -n deploy/librechat/prepare.sh
+          test -s deploy/librechat/assets/rao-logo-light.svg
+          test -s deploy/librechat/assets/rao-logo-dark.svg
+          test -s deploy/librechat/assets/rao-icon.svg
+          test -s deploy/librechat/agents/JARVIS.md
+          test -s deploy/librechat/agents/STRATEGOS.md
+          test -s deploy/librechat/agents/DEVILS-ADVOCATE.md
+          test -s deploy/librechat/agents/TAX-CONTROL.md
+          test -s deploy/librechat/agents/MONEY-MANAGER.md
+          test -s deploy/librechat/agents/PROFIT-HUNTER.md
+          test -s deploy/librechat/agents/SECURITY.md
+      - name: Prepare local RAO configuration
+        run: ./deploy/librechat/prepare.sh
+      - name: Validate RAO LibreChat YAML syntax
+        run: ruby -e 'require "yaml"; YAML.load_file("deploy/librechat/librechat.yaml")'
+      - name: Validate Docker Compose configuration
+        working-directory: vendor/LibreChat
+        run: docker compose config --quiet
+      - name: Build LibreChat from the pinned source
+        working-directory: vendor/LibreChat
+        run: docker compose build api

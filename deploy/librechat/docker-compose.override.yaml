@@ -1,0 +1,35 @@
+# Build the API from the exact pinned LibreChat submodule commit.
+# Mount RAO configuration and brand assets read-only.
+services:
+  api:
+    image: rao-librechat:foundation
+    build:
+      context: .
+      target: node
+    volumes:
+      - type: bind
+        source: ./librechat.yaml
+        target: /app/librechat.yaml
+        read_only: true
+      - type: bind
+        source: ./images/rao-logo-light.svg
+        target: /app/client/dist/assets/rao-logo-light.svg
+        read_only: true
+      - type: bind
+        source: ./images/rao-logo-dark.svg
+        target: /app/client/dist/assets/rao-logo-dark.svg
+        read_only: true
+      - type: bind
+        source: ./images/rao-icon.svg
+        target: /app/client/dist/assets/rao-icon.svg
+        read_only: true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:' + (process.env.PORT || 3080) + '/readyz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
