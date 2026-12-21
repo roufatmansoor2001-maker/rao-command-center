@@ -38,6 +38,8 @@ jobs:
           test -s deploy/librechat/agents/SECURITY.md
       - name: Prepare local RAO configuration
         run: ./deploy/librechat/prepare.sh
+      - name: Validate RAO LibreChat YAML syntax
+        run: ruby -e 'require "yaml"; YAML.load_file("deploy/librechat/librechat.yaml")'
       - name: Validate Docker Compose configuration
         working-directory: vendor/LibreChat
         run: docker compose config --quiet

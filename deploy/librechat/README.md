@@ -17,14 +17,14 @@ cd rao-command-center
 ./deploy/librechat/prepare.sh
 ```
 
-The script initializes the pinned submodule, installs the RAO YAML and Compose override, copies the upstream environment template, and generates local-only Meilisearch/admin-panel secrets if blank. It does not add provider credentials or start containers.
+The script initializes the pinned submodule, installs the RAO YAML and Compose override, copies the upstream environment template and RAO brand assets, and generates local-only Meilisearch/admin-panel secrets if blank. The Compose override builds the API image from the exact pinned source commit rather than pulling a moving `latest` image. It does not add provider credentials or start containers.
 
 ## Validate and start
 
 ```bash
 cd vendor/LibreChat
 docker compose config --quiet
-docker compose up -d
+docker compose up -d --build
 ```
 
 Open `http://localhost:3080`. Complete the first-user setup, then disable open registration before exposing the service beyond a trusted local machine. Configure an AI provider in LibreChat; no provider key is bundled.
