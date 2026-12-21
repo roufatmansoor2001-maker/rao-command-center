@@ -10,7 +10,7 @@ Private backend for the existing RAO Command Center. It is not deployed by this 
 - Server-side HTTP adapters for OpenAI, Anthropic and Gemini.
 - Bearer-token authentication when `RAO_API_TOKEN` is set; production mode refuses to start serving protected routes without it.
 - Restricted CORS using `RAO_ALLOWED_ORIGINS`.
-- `GET /health`, `GET /v1/agents`, `POST /v1/runs`, and `GET /v1/runs/{run_id}`.
+- `GET /health`, `GET /v1/agents`, `POST /v1/runs` (synchronous), `POST /v1/runs/start` (background), and `GET /v1/runs/{run_id}` (polling history).
 
 ## Run locally
 Requires Python 3.11+.
@@ -46,7 +46,7 @@ The example above is not a recommendation to purchase or enable providers. Provi
 For local development, leave `RAO_ENV` unset and use the local development origin. For a deployed service, set a strong random `RAO_API_TOKEN`, restrict `RAO_ALLOWED_ORIGINS` to exact trusted origins, and use HTTPS.
 
 ## Important limitations before production
-- The orchestration endpoint is synchronous; no SSE/WebSocket mid-run progress yet.
+- The UI uses a background-run endpoint and polls persisted events for mid-run progress. SSE/WebSocket streaming is not implemented yet.
 - SQLite is suitable only for a single-instance foundation; production hosting needs durable encrypted storage, backups and retention controls.
 - Add rate limiting, per-agent/provider spend limits, structured audit logging, PII minimization and robust failure recovery before wider exposure.
 - Provider adapters need integration tests against the selected models and their current API schemas.
