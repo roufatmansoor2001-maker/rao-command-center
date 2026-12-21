@@ -22,8 +22,8 @@ class AgentOrchestrator:
         self.max_agents_per_run = max_agents_per_run
         self.agent_index = {agent.id: agent for agent in AGENTS}
 
-    async def run(self, request: RunRequest) -> RunResponse:
-        run_id = str(uuid4())
+    async def run(self, request: RunRequest, run_id: str | None = None, create_run: bool = True) -> RunResponse:
+        run_id = run_id or str(uuid4())
         selected = request.agents or [
             AgentId.STRATEGOS, AgentId.PROFIT_HUNTER,
             AgentId.DEVILS_ADVOCATE, AgentId.SECURITY,
@@ -42,7 +42,8 @@ class AgentOrchestrator:
         events: list[AgentEvent] = []
         results: list[AgentResult] = []
         previous_messages: list[AgentMessage] = []
-        self.store.start_run(run_id, request.objective)
+        if create_run:
+            self.store.start_run(run_id, request.objective)
 
         for agent_id in selected:
             definition = self.agent_index[agent_id]
@@ -122,7 +123,7 @@ class AgentOrchestrator:
             events.append(event)
             self.store.add_event(event)
 
-        self.store.finish_run(run_id, "completed")
+        self.store.finish_run(run_id, "completed" if synthesis else "awaiting_jarvis_synthesis")
         return RunResponse(
             run_id=run_id,
             status="completed" if synthesis else "awaiting_jarvis_synthesis",
