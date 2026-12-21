@@ -1,0 +1,90 @@
+"""Typed API contracts shared by the UI and provider adapters."""
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Any
+from uuid import uuid4
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class AgentId(str, Enum):
+    JARVIS = "JARVIS"
+    STRATEGOS = "STRATEGOS"
+    DEVILS_ADVOCATE = "DEVILS_ADVOCATE"
+    TAX_EATER = "TAX_EATER"
+    MONEY_MANAGER = "MONEY_MANAGER"
+    PROFIT_HUNTER = "PROFIT_HUNTER"
+    SECURITY = "SECURITY"
+
+
+class AgentStatus(str, Enum):
+    IDLE = "idle"
+    QUEUED = "queued"
+    RUNNING = "running"
+    REVIEWING = "reviewing"
+    SPEAKING = "speaking"
+    COMPLETED = "completed"
+    BLOCKED = "blocked"
+    ERROR = "error"
+
+
+class AgentDefinition(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    id: AgentId
+    name: str
+    role: str
+
+
+class AgentTask(BaseModel):
+    task_id: str = Field(default_factory=lambda: str(uuid4()))
+    run_id: str
+    agent_id: AgentId
+    objective: str = Field(min_length=1, max_length=6000)
+    context: dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class AgentMessage(BaseModel):
+    message_id: str = Field(default_factory=lambda: str(uuid4()))
+    run_id: str
+    from_agent: AgentId
+    to_agent: AgentId
+    message_type: str = Field(default="handoff", min_length=1, max_length=40)
+    content: str = Field(min_length=1, max_length=12000)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class AgentResult(BaseModel):
+    run_id: str
+    task_id: str
+    agent_id: AgentId
+    summary: str
+    findings: list[str] = Field(default_factory=list)
+    evidence: list[str] = Field(default_factory=list)
+    risks: list[str] = Field(default_factory=list)
+    confidence: float = Field(ge=0, le=1)
+    questions: list[str] = Field(default_factory=list)
+
+
+class AgentEvent(BaseModel):
+    event_id: str = Field(default_factory=lambda: str(uuid4()))
+    run_id: str
+    agent_id: AgentId
+    status: AgentStatus
+    detail: str = ""
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class RunRequest(BaseModel):
+    objective: str = Field(min_length=1, max_length=6000)
+    agents: list[AgentId] = Field(default_factory=list)
+    context: dict[str, Any] = Field(default_factory=dict)
+
+
+class RunResponse(BaseModel):
+    run_id: str
+    status: str
+    assigned_agents: list[AgentId]
+    events: list[AgentEvent] = Field(default_factory=list)
+    results: list[AgentResult] = Field(default_factory=list)
+    synthesis: str | None = None
