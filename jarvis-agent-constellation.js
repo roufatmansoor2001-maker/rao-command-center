@@ -38,6 +38,12 @@
     #rao-agent-constellation .rac-detail{position:relative;z-index:1;margin-top:12px;padding:11px 13px;border-left:2px solid #5be3ff;background:rgba(10,26,42,.75);color:#b4c8da;font-size:12px;min-height:42px}
     #rao-agent-constellation .rac-detail strong{color:#e9f4ff}
     #rao-agent-constellation .rac-foot{position:relative;z-index:1;color:#718da7;font-size:10px;margin-top:10px}
+
+    #rao-agent-constellation .rac-agent[data-status="running"] .rac-orb,#rao-agent-constellation .rac-agent[data-status="queued"] .rac-orb{filter:drop-shadow(0 0 18px var(--agent-glow));animation:rac-pulse 1.15s ease-in-out infinite alternate}
+    #rao-agent-constellation .rac-agent[data-status="completed"]{border-color:var(--agent-color)}
+    #rao-agent-constellation .rac-agent[data-status="error"]{border-color:#ff8c9e}
+    @keyframes rac-pulse{from{transform:scale(1)}to{transform:scale(1.09)}}
+
     @keyframes rac-rotate{to{transform:rotate(360deg)}}
     @media(max-width:650px){#rao-agent-constellation{padding:14px}#rao-agent-constellation .rac-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#rao-agent-constellation .rac-agent{padding:10px 6px}#rao-agent-constellation .rac-orb{width:62px;height:62px}}
     @media(prefers-reduced-motion:reduce){#rao-agent-constellation .rac-ring{animation:none!important}#rao-agent-constellation .rac-agent{transition:none}}
@@ -130,4 +136,21 @@
     new MutationObserver(heroState).observe(coreState,{childList:true,characterData:true,subtree:true});
   }
   heroState();
+
+  window.addEventListener("rao:agent-events", event => {
+    const latest = new Map();
+    for (const item of (event.detail?.events || [])) latest.set(item.agent_id, item.status);
+    for (const item of (event.detail?.results || [])) latest.set(item.agent_id, "completed");
+    for (const agent of agents) {
+      const button = [...grid.querySelectorAll(".rac-agent")].find(el => el.querySelector(".rac-name")?.textContent === agent.name);
+      if (!button) continue;
+      const status = latest.get(agent.id);
+      if (!status) continue;
+      button.dataset.status = status;
+      const label = button.querySelector(".rac-status");
+      if (label) label.textContent = ({queued:"QUEUED",running:"WORKING",reviewing:"REVIEWING",speaking:"SPEAKING",completed:"COMPLETED",error:"ERROR",blocked:"BLOCKED"})[status] || "STANDBY";
+    }
+    const runtime = panel.querySelector("#rac-runtime-state");
+    if (runtime && latest.size) runtime.textContent = "REAL RUN · "+latest.size+" AGENT(S)";
+  });
 })();
