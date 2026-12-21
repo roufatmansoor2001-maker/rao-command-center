@@ -1,0 +1,8 @@
+# Place this file in the LibreChat repository root alongside docker-compose.yml.
+# It mounts the RAO configuration into the official LibreChat API container.
+services:
+  api:
+    volumes:
+      - type: bind
+        source: ./librechat.yaml
+        target: /app/librechat.yaml

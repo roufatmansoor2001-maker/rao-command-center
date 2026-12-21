@@ -1,0 +1,4 @@
+[submodule "vendor/LibreChat"]
+	path = vendor/LibreChat
+	url = https://github.com/LibreChat-AI/LibreChat.git
+	branch = main
