@@ -33,3 +33,9 @@
 ## Άδειες
 
 Το `webllm.js` περιλαμβάνει WebLLM 0.2.89, με άδεια Apache 2.0. Το `voice-worker-v2.js` χρησιμοποιεί Transformers.js 3.8.1 και ONNX Runtime. Βλ. τα αρχεία `LICENSE-*.txt`, `NOTICES-ONNX.txt` και `THIRD_PARTY_NOTICES.txt`. Το μοντέλο Xenova/whisper-tiny διατίθεται με Apache 2.0. Για την ελληνική εκφώνηση δες το `PIPER_NOTICES.md`. Τα υπόλοιπα μοντέλα διέπονται από τις δικές τους άδειες.
+
+## Οπτική ομάδα Agents
+
+Η αρχική οθόνη περιλαμβάνει πλέον την πρωτότυπη RAO Agent Constellation: επτά ξεχωριστούς ενεργειακούς πυρήνες για JARVIS, STRATEGOS, DEVIL’S ADVOCATE, TAX EATER, MONEY MANAGER, PROFIT HUNTER και SECURITY. Η επιλογή ενός Agent ανοίγει το AI Council και επιλέγει τον αντίστοιχο ρόλο. Η κατάσταση Listening / Processing / Responding του κεντρικού JARVIS εμφανίζεται στον master πυρήνα.
+
+Η οπτική ομάδα δεν προσποιείται ότι οι Agents εκτελούνται. Η ένδειξη runtime παραμένει μη συνδεδεμένη μέχρι να αναπτυχθεί και να συνδεθεί πραγματικό backend. Η πραγματική επικοινωνία Agents, η ζωντανή ροή συμβάντων και οι διαφορετικές φωνές παραμένουν επόμενα βήματα.
