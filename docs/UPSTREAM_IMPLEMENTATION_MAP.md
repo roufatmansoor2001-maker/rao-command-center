@@ -49,6 +49,24 @@ This project should reuse proven open-source implementations where practical, ra
 - Relevant patterns: React + FastAPI + Socket.IO, live telemetry, session status, extensible agent profiles, cost tracking, and mobile-responsive dashboard.
 - Not selected as the main UI because it focuses on coding-agent terminal sessions rather than a personal business command center.
 
+
+## JARVIS-specific runtime reference: Jarvis Live
+
+- Repository: https://github.com/samukbg/Jarvis-Live
+- License: MIT (upstream LICENSE inspected; copyright notice: Samuel Gomes, 2026).
+- README describes a self-hosted, real-time voice JARVIS with live progress, agent delegation to Claude Code, Codex, Gemini, Nous Hermes and OpenClaw, local Ollama support, and a multi-agent orchestrator that can split tasks across agents.
+- Useful patterns for RAO: master-to-specialist delegation, provider/CLI capability detection, visible task progress, read-back of completed work, local-first execution, and clear separation between voice runtime and task-execution agents.
+- Not copied wholesale: upstream is a React 19 + Node.js 20+ self-hosted application, and its Gemini Live / agent CLI integrations have separate runtime and credential requirements. RAO retains its current HTML/JS interface and backend boundary.
+- No Jarvis Live source files have been copied into RAO. The RAO particle constellation is original code using the existing seven RAO agent identities; it deliberately labels the runtime as not connected rather than simulating agent execution.
+- Upstream: https://github.com/samukbg/Jarvis-Live and https://github.com/samukbg/Jarvis-Live/blob/main/LICENSE
+
+## Current RAO frontend adaptation
+
+- jarvis-agent-constellation.js adds the original RAO seven-core visual constellation, distinct agent colors, accessible selection, and links each specialist to the existing AI Council selector.
+- The JARVIS core state (Listening / Processing / Responding) is reflected on the master tile. Specialist tiles remain in standby until a real backend run reports activity.
+- index.html loads this module after the existing HUD. Existing tasks, notes, finance records, rider records, and agent identities are not replaced.
+- This is a frontend visual/selection layer only. It does not yet connect the UI to the backend /v1/runs endpoint, provide live SSE/WebSocket events, or create distinct per-agent speech voices.
+
 ## RAO adaptation rules
 
 1. Preserve the existing RAO agent identities and the user's saved tasks/data; map them into any new UI by stable IDs.
