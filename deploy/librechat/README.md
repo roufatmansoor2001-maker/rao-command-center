@@ -44,4 +44,4 @@ The seven files in `agents/` are starter system-prompt templates for JARVIS, STR
 
 ## Verified status
 
-The upstream commit and its MIT license were checked against GitHub. The integration files and pinned submodule entry are committed in this branch. Docker preparation and runtime have not yet been executed on a host, and no active RAO Agent or production deployment is claimed.
+The upstream commit and its MIT license were checked against GitHub. GitHub Actions validates shell syntax, RAO YAML, Compose configuration, and builds the API image from the pinned source. The containers have not yet been started or health-tested on a live host, and no active RAO Agent or production deployment is claimed.

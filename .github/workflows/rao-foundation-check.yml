@@ -43,3 +43,6 @@ jobs:
       - name: Validate Docker Compose configuration
         working-directory: vendor/LibreChat
         run: docker compose config --quiet
+      - name: Build LibreChat from the pinned source
+        working-directory: vendor/LibreChat
+        run: docker compose build api
