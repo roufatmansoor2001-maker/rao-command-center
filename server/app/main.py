@@ -1,8 +1,9 @@
 """FastAPI entry point for the RAO JARVIS runtime."""
 import os
 import secrets
+from uuid import uuid4
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from .agents import AGENTS
@@ -10,7 +11,7 @@ from .orchestrator import AgentOrchestrator
 from .persistence import EventStore
 from .providers.base import ProviderNotConfigured
 from .providers.http_models import HttpModelProvider
-from .schemas import AgentId, RunRequest, RunResponse
+from .schemas import AgentEvent, AgentId, AgentStatus, RunRequest, RunResponse
 
 store = EventStore()
 providers = {}
@@ -57,6 +58,29 @@ async def health():
 @app.get("/v1/agents", dependencies=[Depends(require_api_key)])
 async def list_agents():
     return {"agents": [agent.model_dump(mode="json") for agent in AGENTS]}
+
+
+async def _execute_background_run(request: RunRequest, run_id: str):
+    try:
+        await orchestrator.run(request, run_id=run_id, create_run=False)
+    except Exception as exc:
+        # Keep the error visible in the run history without exposing provider response details.
+        event = AgentEvent(
+            run_id=run_id,
+            agent_id=AgentId.JARVIS,
+            status=AgentStatus.ERROR,
+            detail=f"Run failed ({type(exc).__name__}). Check server logs for the private diagnostic.",
+        )
+        store.add_event(event)
+        store.finish_run(run_id, "error")
+
+
+@app.post("/v1/runs/start", dependencies=[Depends(require_api_key)])
+async def start_run(request: RunRequest, background_tasks: BackgroundTasks):
+    run_id = str(uuid4())
+    store.start_run(run_id, request.objective)
+    background_tasks.add_task(_execute_background_run, request, run_id)
+    return {"run_id": run_id, "status": "queued"}
 
 
 @app.post("/v1/runs", response_model=RunResponse, dependencies=[Depends(require_api_key)])
