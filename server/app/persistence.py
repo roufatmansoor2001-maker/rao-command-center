@@ -87,9 +87,12 @@ class EventStore:
             if not run:
                 return None
             def rows(table):
-                return [dict(row) for row in db.execute(
-                    f"SELECT * FROM {table} WHERE run_id=? ORDER BY created_at", (run_id,)
+                items = [dict(row) for row in db.execute(
+                    f"SELECT * FROM {table} WHERE run_id=? ORDER BY rowid", (run_id,)
                 )]
+                for item in items:
+                    item["payload"] = json.loads(item["payload"])
+                return items
             return {
                 "run": dict(run),
                 "events": rows("events"),
