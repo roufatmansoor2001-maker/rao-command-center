@@ -1,36 +1,134 @@
-"""Minimal real task dispatcher; never fabricates model output."""
+"""Provider-neutral, auditable multi-agent orchestration."""
 from uuid import uuid4
 
 from .agents import AGENTS
+from .persistence import EventStore
 from .providers.base import ProviderAdapter, ProviderNotConfigured
-from .schemas import AgentEvent, AgentId, AgentResult, AgentStatus, AgentTask, RunRequest, RunResponse
+from .schemas import (
+    AgentEvent, AgentId, AgentMessage, AgentResult, AgentStatus, AgentTask,
+    RunRequest, RunResponse,
+)
 
 
 class AgentOrchestrator:
-    def __init__(self, providers: dict[AgentId, ProviderAdapter] | None = None):
+    def __init__(
+        self,
+        providers: dict[AgentId, ProviderAdapter] | None = None,
+        store: EventStore | None = None,
+        max_agents_per_run: int = 6,
+    ):
         self.providers = providers or {}
+        self.store = store or EventStore()
+        self.max_agents_per_run = max_agents_per_run
         self.agent_index = {agent.id: agent for agent in AGENTS}
 
     async def run(self, request: RunRequest) -> RunResponse:
         run_id = str(uuid4())
-        selected = request.agents or [AgentId.STRATEGOS, AgentId.DEVILS_ADVOCATE, AgentId.SECURITY]
+        selected = request.agents or [
+            AgentId.STRATEGOS, AgentId.PROFIT_HUNTER,
+            AgentId.DEVILS_ADVOCATE, AgentId.SECURITY,
+        ]
         selected = list(dict.fromkeys(selected))
-        missing = [agent_id.value for agent_id in selected if agent_id not in self.providers]
+        if AgentId.JARVIS in selected:
+            selected.remove(AgentId.JARVIS)
+        if len(selected) > self.max_agents_per_run:
+            raise ValueError(f"Run limit is {self.max_agents_per_run} specialist agents.")
+        missing = [agent.value for agent in selected if agent not in self.providers]
+        if not selected:
+            raise ValueError("Select at least one specialist agent.")
         if missing:
-            raise ProviderNotConfigured(
-                "No approved provider adapter is configured for: " + ", ".join(missing)
-            )
+            raise ProviderNotConfigured("No approved provider configured for: " + ", ".join(missing))
 
         events: list[AgentEvent] = []
         results: list[AgentResult] = []
+        previous_messages: list[AgentMessage] = []
+        self.store.start_run(run_id, request.objective)
+
         for agent_id in selected:
             definition = self.agent_index[agent_id]
-            task = AgentTask(run_id=run_id, agent_id=agent_id, objective=request.objective, context=request.context)
-            events.append(AgentEvent(run_id=run_id, agent_id=agent_id, status=AgentStatus.QUEUED))
-            events.append(AgentEvent(run_id=run_id, agent_id=agent_id, status=AgentStatus.RUNNING))
+            task = AgentTask(
+                run_id=run_id,
+                agent_id=agent_id,
+                objective=request.objective,
+                context={
+                    **request.context,
+                    "prior_agent_results": [
+                        {
+                            "agent_id": result.agent_id.value,
+                            "summary": result.summary,
+                            "findings": result.findings,
+                            "risks": result.risks,
+                        }
+                        for result in results
+                    ],
+                    "prior_agent_messages": [m.model_dump(mode="json") for m in previous_messages],
+                },
+            )
+            for status in (AgentStatus.QUEUED, AgentStatus.RUNNING):
+                event = AgentEvent(run_id=run_id, agent_id=agent_id, status=status)
+                events.append(event)
+                self.store.add_event(event)
             result = await self.providers[agent_id].execute(task, definition.role)
             if result.run_id != run_id or result.task_id != task.task_id or result.agent_id != agent_id:
                 raise ValueError("Provider returned a result that does not match its assigned task.")
             results.append(result)
-            events.append(AgentEvent(run_id=run_id, agent_id=agent_id, status=AgentStatus.COMPLETED))
-        return RunResponse(run_id=run_id, status="completed", assigned_agents=selected, events=events, results=results)
+            self.store.add_result(result)
+
+            # Explicit, persisted handoff: the next specialist receives the preceding result.
+            if len(selected) > 1 and agent_id != selected[-1]:
+                next_agent = selected[selected.index(agent_id) + 1]
+                message = AgentMessage(
+                    run_id=run_id,
+                    from_agent=agent_id,
+                    to_agent=next_agent,
+                    message_type="finding_handoff",
+                    content=(
+                        f"{definition.name} findings for the shared task: {result.summary}\n"
+                        f"Findings: {'; '.join(result.findings)}\n"
+                        f"Risks: {'; '.join(result.risks)}"
+                    ),
+                )
+                previous_messages.append(message)
+                self.store.add_message(message)
+
+            event = AgentEvent(run_id=run_id, agent_id=agent_id, status=AgentStatus.COMPLETED)
+            events.append(event)
+            self.store.add_event(event)
+
+        # JARVIS synthesis is a real provider call when configured; otherwise results remain
+        # explicitly unsynthesized rather than inventing a master response.
+        synthesis = None
+        jarvis_provider = self.providers.get(AgentId.JARVIS)
+        if jarvis_provider:
+            synthesis_task = AgentTask(
+                run_id=run_id,
+                agent_id=AgentId.JARVIS,
+                objective="Synthesize specialist findings. Resolve conflicts, state uncertainty, cite evidence IDs, and list open questions.",
+                context={
+                    "user_objective": request.objective,
+                    "specialist_results": [r.model_dump(mode="json") for r in results],
+                    "inter_agent_messages": [m.model_dump(mode="json") for m in previous_messages],
+                },
+            )
+            event = AgentEvent(run_id=run_id, agent_id=AgentId.JARVIS, status=AgentStatus.RUNNING)
+            events.append(event)
+            self.store.add_event(event)
+            master = await jarvis_provider.execute(synthesis_task, self.agent_index[AgentId.JARVIS].role)
+            if master.run_id != run_id or master.task_id != synthesis_task.task_id:
+                raise ValueError("JARVIS provider returned a result for a different task.")
+            synthesis = master.summary
+            self.store.add_result(master)
+            event = AgentEvent(run_id=run_id, agent_id=AgentId.JARVIS, status=AgentStatus.COMPLETED)
+            events.append(event)
+            self.store.add_event(event)
+
+        self.store.finish_run(run_id, "completed")
+        return RunResponse(
+            run_id=run_id,
+            status="completed" if synthesis else "awaiting_jarvis_synthesis",
+            assigned_agents=selected,
+            events=events,
+            results=results,
+            synthesis=synthesis,
+            messages=previous_messages,
+        )
