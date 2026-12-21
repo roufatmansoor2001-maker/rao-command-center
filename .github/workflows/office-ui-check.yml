@@ -1,0 +1,31 @@
+name: RAO office UI checks
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "rao-collaborator-office.js"
+      - ".github/workflows/office-ui-check.yml"
+  push:
+    branches:
+      - "redesign/ai-collaborator-command-room"
+    paths:
+      - "index.html"
+      - "rao-collaborator-office.js"
+      - ".github/workflows/office-ui-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check collaborator interface JavaScript syntax
+        run: node --check rao-collaborator-office.js
+      - name: Verify the interface is loaded
+        run: grep -Fq '<script src="./rao-collaborator-office.js" defer></script>' index.html

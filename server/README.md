@@ -7,7 +7,7 @@ Private backend for the existing RAO Command Center. It is not deployed by this 
 - Sequential specialist orchestration. Each specialist receives the preceding specialist's findings through persisted handoff messages.
 - SQLite persistence for runs, events, messages and results (single-instance development foundation).
 - Optional JARVIS synthesis provider after specialist results.
-- Server-side HTTP adapters for OpenAI, Anthropic and Gemini.
+- Server-side HTTP adapters for OpenAI, Anthropic, Gemini, and OpenAI-compatible endpoints (including local Ollama or a separately hosted compatible gateway).
 - Bearer-token authentication when `RAO_API_TOKEN` is set; production mode refuses to start serving protected routes without it.
 - Restricted CORS using `RAO_ALLOWED_ORIGINS`.
 - `GET /health`, `GET /v1/agents`, `POST /v1/runs` (synchronous), `POST /v1/runs/start` (background), and `GET /v1/runs/{run_id}` (polling history).
@@ -26,7 +26,7 @@ uvicorn app.main:app --reload
 Open `http://127.0.0.1:8000/health` and `http://127.0.0.1:8000/docs`.
 
 ## Provider configuration
-Configure each agent independently using server-side environment variables. Example only:
+Configure each agent independently using server-side environment variables. For local Ollama, set `RAO_AGENT_PROVIDER_STRATEGOS=openai_compatible`, `OPENAI_COMPATIBLE_BASE_URL=http://127.0.0.1:11434/v1/chat/completions`, and `OPENAI_COMPATIBLE_MODEL` to an installed model. The API key is optional for local Ollama. For hosted compatible endpoints, set `OPENAI_COMPATIBLE_BASE_URL` and `OPENAI_COMPATIBLE_API_KEY` as server-side values. Example only:
 
 ```bash
 export RAO_AGENT_PROVIDER_STRATEGOS=openai
