@@ -17,7 +17,7 @@ store = EventStore()
 providers = {}
 for agent in AgentId:
     provider_name = os.getenv(f"RAO_AGENT_PROVIDER_{agent.value}", "").strip().lower()
-    if provider_name in {"openai", "anthropic", "gemini"}:
+    if provider_name in {"openai", "anthropic", "gemini", "openai_compatible"}:
         adapter = HttpModelProvider.from_env(provider_name)
         if adapter:
             providers[agent] = adapter
@@ -25,7 +25,7 @@ for agent in AgentId:
 orchestrator = AgentOrchestrator(providers=providers, store=store, max_agents_per_run=6)
 app = FastAPI(
     title="RAO JARVIS Agent Runtime",
-    version="0.2.0",
+    version="0.3.0",
     description="Private multi-agent runtime. Configure providers and API auth in server-side environment variables.",
 )
 
