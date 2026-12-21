@@ -30,7 +30,7 @@ def test_all_seven_agents_have_distinct_nonempty_system_instructions():
     assert len(AGENTS) == 7
     assert len({agent.id for agent in AGENTS}) == 7
     assert all(len(agent.instructions) > 100 for agent in AGENTS)
-    assert "explicit user approval" in next(a.instructions for a in AGENTS if a.id == AgentId.JARVIS).instructions.lower()
+    assert "explicit user approval" in next(a.instructions for a in AGENTS if a.id == AgentId.JARVIS).lower()
 
 @pytest.mark.asyncio
 async def test_missing_adapter_blocks_instead_of_faking():
