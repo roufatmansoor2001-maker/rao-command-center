@@ -1,13 +1,16 @@
-# RAO JARVIS Agent Runtime — foundation
+# RAO JARVIS Agent Runtime
 
-This is an isolated backend foundation for the existing RAO Command Center. It does not replace the static frontend and is not deployed.
+Private backend for the existing RAO Command Center. It is not deployed by this repository change.
 
-## Current guarantees
-- Preserves the existing seven agent IDs and role descriptions.
-- Defines typed task, message, result, event, and run contracts.
-- Provides an explicit adapter interface for future OpenAI, Anthropic, Google, and local-model providers.
-- Does not return fabricated AI answers: without a configured provider, `POST /v1/runs` returns HTTP 503 with `provider_not_configured`.
-- Keeps provider credentials server-side. No secrets belong in GitHub or browser code.
+## What is implemented
+- Stable seven-agent roster and typed task, message, result, event and run contracts.
+- Sequential specialist orchestration. Each specialist receives the preceding specialist's findings through persisted handoff messages.
+- SQLite persistence for runs, events, messages and results (single-instance development foundation).
+- Optional JARVIS synthesis provider after specialist results.
+- Server-side HTTP adapters for OpenAI, Anthropic and Gemini.
+- Bearer-token authentication when `RAO_API_TOKEN` is set; production mode refuses to start serving protected routes without it.
+- Restricted CORS using `RAO_ALLOWED_ORIGINS`.
+- `GET /health`, `GET /v1/agents`, `POST /v1/runs`, and `GET /v1/runs/{run_id}`.
 
 ## Run locally
 Requires Python 3.11+.
@@ -20,17 +23,32 @@ pip install -e ".[dev]"
 uvicorn app.main:app --reload
 ```
 
-Open `/health`, `/v1/agents`, and `/docs`.
+Open `http://127.0.0.1:8000/health` and `http://127.0.0.1:8000/docs`.
 
-## Provider setup
-No provider is enabled by default. Implement a `ProviderAdapter` in `app/providers/`, configure credentials in the deployment platform's secret manager, then inject the adapter into the application at startup. Never commit API keys.
+## Provider configuration
+Configure each agent independently using server-side environment variables. Example only:
 
-## Current limitations
-- This is a contract and orchestration foundation, not a production-ready deployment.
-- No persistent database, distributed queue, authentication, rate limiting, billing controls, or provider adapters are included yet.
-- The in-memory event lifecycle is process-local and intended for development/tests only.
-- The frontend is not yet connected to this backend.
-- No external actions (calls, messages, payments, publishing) are implemented.
+```bash
+export RAO_AGENT_PROVIDER_STRATEGOS=openai
+export RAO_AGENT_PROVIDER_PROFIT_HUNTER=anthropic
+export RAO_AGENT_PROVIDER_JARVIS=openai
+export OPENAI_API_KEY=...
+export OPENAI_MODEL=...
+export ANTHROPIC_API_KEY=...
+export ANTHROPIC_MODEL=...
+export RAO_API_TOKEN=...
+export RAO_ENV=production
+export RAO_ALLOWED_ORIGINS=https://roufatmansoor2001-maker.github.io
+```
 
-## Safety gates before production
-Add authentication/authorization, per-user cost ceilings, rate limits, encrypted persistence, retention controls, structured audit logging, PII minimization, approval enforcement, provider-specific privacy review, and end-to-end iPhone Safari tests before exposing this service publicly.
+The example above is not a recommendation to purchase or enable providers. Provider API usage may incur separate charges. Do not put credentials in the frontend, GitHub, screenshots, or chat. No provider is configured by default. Without a provider for every selected specialist, `POST /v1/runs` returns HTTP 503 rather than inventing an answer.
+
+For local development, leave `RAO_ENV` unset and use the local development origin. For a deployed service, set a strong random `RAO_API_TOKEN`, restrict `RAO_ALLOWED_ORIGINS` to exact trusted origins, and use HTTPS.
+
+## Important limitations before production
+- The orchestration endpoint is synchronous; no SSE/WebSocket mid-run progress yet.
+- SQLite is suitable only for a single-instance foundation; production hosting needs durable encrypted storage, backups and retention controls.
+- Add rate limiting, per-agent/provider spend limits, structured audit logging, PII minimization and robust failure recovery before wider exposure.
+- Provider adapters need integration tests against the selected models and their current API schemas.
+- Full browser/device and end-to-end deployment tests have not yet been completed.
+- No payment, messaging, phone call, publishing or other external action is implemented. Human approval remains mandatory for any future consequential action.
