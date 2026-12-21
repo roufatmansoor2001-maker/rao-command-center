@@ -3,8 +3,21 @@ import os
 from typing import Any
 
 import httpx
+from pydantic import BaseModel, ConfigDict, Field
 
 from ..schemas import AgentResult, AgentTask
+
+
+class _ModelPayload(BaseModel):
+    """Validate untrusted model output before it enters the persisted run history."""
+
+    model_config = ConfigDict(extra="ignore")
+    summary: str = Field(min_length=1, max_length=12000)
+    findings: list[str] = Field(default_factory=list, max_length=100)
+    evidence: list[str] = Field(default_factory=list, max_length=100)
+    risks: list[str] = Field(default_factory=list, max_length=100)
+    confidence: float = Field(default=0.3, ge=0, le=1)
+    questions: list[str] = Field(default_factory=list, max_length=100)
 
 
 class HttpModelProvider:
@@ -68,16 +81,11 @@ class HttpModelProvider:
             else:
                 raise ValueError(f"Unsupported provider: {self.provider}")
 
-        import json
-        data: dict[str, Any] = json.loads(raw)
+        # Model output is untrusted input. Validate shape and bounds before persistence.
+        payload = _ModelPayload.model_validate_json(raw)
         return AgentResult(
             run_id=task.run_id,
             task_id=task.task_id,
             agent_id=task.agent_id,
-            summary=str(data.get("summary", "")),
-            findings=[str(x) for x in data.get("findings", [])],
-            evidence=[str(x) for x in data.get("evidence", [])],
-            risks=[str(x) for x in data.get("risks", [])],
-            confidence=max(0.0, min(1.0, float(data.get("confidence", 0.3)))),
-            questions=[str(x) for x in data.get("questions", [])],
+            **payload.model_dump(),
         )
