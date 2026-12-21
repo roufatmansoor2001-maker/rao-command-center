@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" role="img" aria-labelledby="title desc">
+  <title id="title">RAO Logistics</title><desc id="desc">RAO wordmark with a restrained orbital line motif.</desc>
+  <g fill="none" stroke="#1B2B43" stroke-width="2.4" stroke-linecap="round">
+    <path d="M12 61 C30 17 74 9 104 31" opacity=".8"/>
+    <path d="M15 72 C44 42 73 38 105 48" opacity=".35"/>
+  </g>
+  <path d="M22 18 L22 77 M22 18 H58 C79 18 82 48 59 51 H22 M53 51 L82 77" fill="none" stroke="#1B2B43" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M95 77 L123 18 L151 77 M107 53 H139" fill="none" stroke="#1B2B43" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M171 18 V77 M171 18 H208 C230 18 230 51 208 51 H171 M203 51 L231 77" fill="none" stroke="#1B2B43" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M251 18 V77 M251 18 H284 C307 18 307 51 284 51 H251 M279 51 L307 77" fill="none" stroke="#1B2B43" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter" opacity=".0"/>
+  <path d="M245 77 L273 18 L301 77 M257 53 H289" fill="none" stroke="#1B2B43" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter"/>
+  <circle cx="329" cy="24" r="5" fill="#19A7C9"/>
+  <path d="M318 24 H340" stroke="#19A7C9" stroke-width="2"/>
+  <text x="22" y="93" fill="#52647B" font-family="Arial, Helvetica, sans-serif" font-size="8" letter-spacing="3.1">LOGISTICS  /  SUPPLY CHAIN PARTNERS</text>
+</svg>

@@ -1,8 +1,20 @@
-# Place this file in the LibreChat repository root alongside docker-compose.yml.
-# It mounts the RAO configuration into the official LibreChat API container.
+# Mount the RAO configuration and brand assets into the official LibreChat API container.
 services:
   api:
     volumes:
       - type: bind
         source: ./librechat.yaml
         target: /app/librechat.yaml
+        read_only: true
+      - type: bind
+        source: ./images/rao-logo-light.svg
+        target: /app/client/dist/assets/rao-logo-light.svg
+        read_only: true
+      - type: bind
+        source: ./images/rao-logo-dark.svg
+        target: /app/client/dist/assets/rao-logo-dark.svg
+        read_only: true
+      - type: bind
+        source: ./images/rao-icon.svg
+        target: /app/client/dist/assets/rao-icon.svg
+        read_only: true

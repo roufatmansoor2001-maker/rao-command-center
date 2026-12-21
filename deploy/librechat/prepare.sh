@@ -25,6 +25,8 @@ fi
 
 cp "$ROOT/deploy/librechat/librechat.yaml" "$UPSTREAM/librechat.yaml"
 cp "$ROOT/deploy/librechat/docker-compose.override.yaml" "$UPSTREAM/docker-compose.override.yaml"
+mkdir -p "$UPSTREAM/images"
+cp "$ROOT/deploy/librechat/assets/"*.svg "$UPSTREAM/images/"
 
 if [ ! -f "$UPSTREAM/.env" ]; then
   cp "$UPSTREAM/.env.example" "$UPSTREAM/.env"

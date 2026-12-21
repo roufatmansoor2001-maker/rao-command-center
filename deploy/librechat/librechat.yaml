@@ -5,6 +5,11 @@ cache: true
 
 interface:
   customWelcome: "Καλώς ήρθες στο RAO JARVIS. Ο κεντρικός συντονιστής οργανώνει την εργασία και αναθέτει στους ειδικούς Agents."
+  landingHeading: greeting
+  logo:
+    url: assets/rao-logo-light.svg
+    darkUrl: assets/rao-logo-dark.svg
+    iconUrl: assets/rao-icon.svg
   agents:
     use: true
     create: true
