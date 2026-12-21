@@ -1,4 +1,4 @@
-const CACHE = "rao-shell-v3-11";
+const CACHE = "rao-shell-v3-12";
 const VOICE_RUNTIME = "rao-voice-runtime-v1";
 const TTS_RUNTIME = "rao-tts-runtime-v1";
 const BASE = new URL("./", self.registration.scope);
