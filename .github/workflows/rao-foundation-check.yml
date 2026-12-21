@@ -1,0 +1,30 @@
+name: RAO LibreChat foundation checks
+
+on:
+  push:
+    branches:
+      - rebuild/librechat-foundation
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".gitmodules"
+      - "deploy/librechat/**"
+      - ".github/workflows/rao-foundation-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compose-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout RAO and pinned LibreChat submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Prepare local RAO configuration
+        run: ./deploy/librechat/prepare.sh
+      - name: Validate Docker Compose configuration
+        working-directory: vendor/LibreChat
+        run: docker compose config --quiet

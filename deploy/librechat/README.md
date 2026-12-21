@@ -1,15 +1,15 @@
 # RAO JARVIS — LibreChat foundation
 
-This branch pins the official LibreChat upstream as a Git submodule rather than copying and silently forking its source. That keeps upstream licensing and attribution visible and makes the exact source revision reproducible.
+This branch uses the official LibreChat source as a pinned Git submodule. It preserves upstream attribution and makes the exact source revision reproducible.
 
 - Upstream: https://github.com/LibreChat-AI/LibreChat
 - Pinned upstream commit: `f445c04b73675af84b80c66b4fa9c62a919620a8`
-- Upstream license: MIT (retain the upstream LICENSE and notices)
-- This is a foundation/integration branch, not a deployed service.
+- Upstream license: MIT. Keep the upstream LICENSE and notices.
+- This is an integration branch, not a deployed service.
 
-## Local preparation
+## Prepare locally
 
-Clone this branch with its submodule:
+Requirements: Git, Docker Desktop/Engine with Docker Compose, and OpenSSL.
 
 ```bash
 git clone --branch rebuild/librechat-foundation --recurse-submodules https://github.com/roufatmansoor2001-maker/rao-command-center.git
@@ -17,32 +17,31 @@ cd rao-command-center
 ./deploy/librechat/prepare.sh
 ```
 
-The preparation script copies the RAO configuration into the upstream project and creates a local `.env` from the upstream example if one does not exist. It does not insert provider keys, publish the service, or start containers.
+The script initializes the pinned submodule, installs the RAO YAML and Compose override, copies the upstream environment template, and generates local-only Meilisearch/admin-panel secrets if blank. It does not add provider credentials or start containers.
 
-## Start locally
-
-Requirements from the upstream Docker guide: Git, Docker, at least 1 GiB RAM and 1 vCPU. Docker Compose starts LibreChat plus its bundled MongoDB, Meilisearch, RAG API, and vector database services.
+## Validate and start
 
 ```bash
 cd vendor/LibreChat
+docker compose config --quiet
 docker compose up -d
 ```
 
-Then open `http://localhost:3080`. Follow the upstream setup to create the first account and configure an AI provider. LibreChat does not include its own model API key. A provider key is optional for preparing the app but required for hosted model calls.
+Open `http://localhost:3080`. Complete the first-user setup, then disable open registration before exposing the service beyond a trusted local machine. Configure an AI provider in LibreChat; no provider key is bundled.
 
-## RAO agent roles
+## RAO Agent roles
 
-The prompt files in `agents/` are starter instructions for creating the seven RAO roles in LibreChat's Agent Builder. They are templates, not active agents until created and tested in the running instance.
+The seven files in `agents/` are starter system-prompt templates for JARVIS, STRATEGOS, DEVIL'S ADVOCATE, TAX CONTROL, MONEY MANAGER, PROFIT HUNTER, and SECURITY. They must be created in Agent Builder and tested individually before they count as active agents.
 
 ## Security and cost boundaries
 
 - Never commit `.env`, provider keys, passwords, staff details, customer records, or company financial records.
-- Do not expose MongoDB, Meilisearch, or the vector database publicly.
-- Local Docker use has no hosting bill, but requires a suitable computer and uses its resources.
-- No cloud deployment, paid hosting, paid model API, or subscription is configured or authorized here.
-- Before production use, add HTTPS, durable backups, authentication hardening, access controls, and a reviewed persistence plan.
-- GitHub Pages remains the legacy static preview; it cannot host this full backend application.
+- Do not expose MongoDB, Meilisearch, or the vector database directly to the internet.
+- Local Docker use has no hosting bill, but consumes the host computer's resources.
+- No cloud hosting, paid model API, or subscription is configured or authorized.
+- Before production use, configure HTTPS, durable backups, authentication hardening, access controls, and a reviewed persistence plan.
+- GitHub Pages remains the legacy static preview and cannot host this full backend application.
 
 ## Verified status
 
-The upstream repository and its MIT license were checked. Its current Docker setup requires a multi-service stack; its docs recommend Docker Compose. This branch only pins the upstream source and adds RAO configuration/templates. It has not yet been built, started, or deployed.
+The upstream commit and its MIT license were checked against GitHub. The integration files and pinned submodule entry are committed in this branch. Docker preparation and runtime have not yet been executed on a host, and no active RAO Agent or production deployment is claimed.
