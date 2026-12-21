@@ -161,7 +161,7 @@ const $=id=>document.getElementById(id);
 const KEY="rao_command_v21";
 const blankDot=()=>({enabled:true,preferences:"",goals:[]});
 const blank=()=>({version:21,tasks:[],notes:[],events:[],ledger:[],riders:[],approvals:[],audit:[],dot:blankDot()});
-let state=blank(), model="", voiceOn=false, recognition=null, busy=false, toastTimer, storageBlocked=false, deviceEngine=null, deviceBusy=false;
+let state=blank(), model="", voiceOn=true, recognition=null, busy=false, toastTimer, storageBlocked=false, deviceEngine=null, deviceBusy=false;
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 const euros=n=>new Intl.NumberFormat("el-GR",{style:"currency",currency:"EUR"}).format(n);
@@ -208,10 +208,10 @@ function core(s){$("hero").dataset.state=s;$("coreState").textContent=s}
 function bubble(who,text){let b=el("div",undefined,"bubble "+(who==="Εσύ"?"user":""));b.append(el("small",who),document.createTextNode(text));
  if(who==="JARVIS"){let button=el("button","🔊 Άκουσε");button.type="button";button.style.display="block";button.onclick=()=>speak(text,true);b.append(button)}
  $("chat").append(b);while($("chat").children.length>24)$("chat").firstChild.remove();$("chat").scrollTop=$("chat").scrollHeight}
-function localGreekVoice(){return globalThis.speechSynthesis?.getVoices().find(v=>v.localService&&/^el(?:-|_)/i.test(v.lang))}
+function localGreekVoice(){let voices=globalThis.speechSynthesis?.getVoices?.()||[];return voices.find(v=>/^el(?:-|_)/i.test(v.lang)&&v.localService)||voices.find(v=>/^el(?:-|_)/i.test(v.lang))||null}
 let piperReady=false,piperEnReady=false,piperWorker=null,piperRequests=new Map(),piperId=0,piperAudio=null,piperSource=null,piperGeneration=0,piperSpeaking=false;
 const isEnglishText=s=>/[a-z]/i.test(s)&&!/[\u0370-\u03ff\u1f00-\u1fff]/i.test(s);
-const piperRuntime=["piper-worker-v1.js","piper-phonemes.data","piper-phonemes.wasm","ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm"];
+const piperRuntime=["piper-worker-v3.js","piper-phonemes.data","piper-phonemes.wasm","ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm"];
 const piperPhonemeBase="https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
 const piperBase="https://huggingface.co/rhasspy/piper-voices/resolve/main/el/el_GR/rapunzelina/low/el_GR-rapunzelina-low.onnx";
 const piperKey=name=>new URL(name,location.href).href;
@@ -247,15 +247,28 @@ async function speakPiper(text){
   source.onended=()=>{if(piperSource===source){piperSource=null;piperSpeaking=false;setCoreMeter(wakeAnalyser);core("Standby")}};core("Responding");source.start();
  }catch(e){if(generation===piperGeneration){piperSpeaking=false;$("voiceStatus").textContent="Εκφώνηση απέτυχε. "+e.message;core("Error")}}
 }
-function speak(text,force=false){if(!voiceOn&&!force)return;if(isEnglishText(text)?piperEnReady:piperReady){speakPiper(text);return}if(!globalThis.speechSynthesis)return;try{
- if(isEnglishText(text)){
-  let voice=speechSynthesis.getVoices().find(v=>v.localService&&/^en(?:-|_)/i.test(v.lang));
-  if(!voice){$("voiceStatus").textContent="Install the English voice in Device.";return}
-  speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=voice.lang;u.voice=voice;u.onstart=()=>core("Responding");u.onend=()=>core("Standby");speechSynthesis.speak(u);return;
- }
- let voice=localGreekVoice();if(!voice){$("voiceStatus").textContent="Εγκατάστησε ελληνική εκφώνηση στη Συσκευή.";return}
- speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang="el-GR";u.voice=voice;u.onstart=()=>core("Responding");u.onend=()=>core("Standby");u.onerror=()=>core("Error");speechSynthesis.speak(u)
-}catch{core("Error")}}
+function speak(text,force=false){
+ if(!voiceOn&&!force)return;
+ const english=isEnglishText(text);
+ if(english?piperEnReady:piperReady){speakPiper(text);return}
+ const synth=globalThis.speechSynthesis,Utterance=globalThis.SpeechSynthesisUtterance;
+ if(!synth||!Utterance){$("voiceStatus").textContent="Η εκφώνηση δεν υποστηρίζεται από αυτόν τον browser.";return}
+ try{
+  const voices=synth.getVoices?.()||[];
+  const voice=english
+   ?(voices.find(v=>/^en(?:-|_)/i.test(v.lang)&&v.localService)||voices.find(v=>/^en(?:-|_)/i.test(v.lang))||null)
+   :localGreekVoice();
+  const u=new Utterance(String(text));
+  u.lang=english?(voice?.lang||"en-US"):"el-GR";
+  if(voice)u.voice=voice;
+  u.rate=0.96;u.pitch=0.92;u.volume=1;
+  u.onstart=()=>core("Responding");
+  u.onend=()=>core("Standby");
+  u.onerror=()=>{$("voiceStatus").textContent="Η εκφώνηση συστήματος δεν ολοκληρώθηκε.";core("Error")};
+  synth.cancel();synth.resume?.();synth.speak(u);
+  $("voiceStatus").textContent=voice?"Φωνητική απάντηση ενεργή · "+voice.lang:"Χρήση της προεπιλεγμένης φωνής συστήματος · el-GR";
+ }catch(e){$("voiceStatus").textContent="Η εκφώνηση απέτυχε. "+e.message;core("Error")}
+}
 function reply(s){bubble("JARVIS",s);core("Standby");speak(s)}
 function listInto(id,arr,format,actions){let root=$(id);root.replaceChildren();if(!arr.length){root.append(el("div","Δεν υπάρχουν εγγραφές.","empty"));return}
  for(let x of arr){let row=el("div",undefined,"record"),content=el("div",undefined,x.done?"done grow":"grow");content.textContent=format(x);row.append(content);if(actions){let a=el("div",undefined,"actions");for(let [label,fn] of actions){let b=el("button",label);b.type="button";b.onclick=()=>fn(x);a.append(b)}row.append(a)}root.append(row)}
@@ -529,11 +542,20 @@ function commandLocal(raw){
  }
  if(["τι θυμασαι","μνημη"].includes(n))return (state.dot.preferences?"Προτιμήσεις · "+state.dot.preferences+"\n":"")+(state.notes.length?state.notes.map(x=>x.text).join("\n\n"):"Δεν υπάρχουν σημειώσεις μνήμης.");
  if(["εργασιες","tasks","ανοιχτες εργασιες"].includes(n)){let a=state.tasks.filter(x=>!x.done);return a.length?a.map((x,i)=>(i+1)+". "+x.text+(x.date?" · "+x.date:"")).join("\n"):"Δεν υπάρχουν ανοιχτές εργασίες."}
+ if(["τι εχω να κανω","τι εκκρεμει","δειξε μου τις εργασιες","πες μου τις εργασιες","εργασιες μου","ανοιχτες υποχρεωσεις"].includes(n))return commandLocal("εργασίες");
+ const taskAlias=s.match(/^(?:πρόσθεσε|προσθεσε|βάλε|βαλε|καταχώρησε|καταχωρησε|δημιούργησε|δημιουργησε)(?: μου)?\s+(?:(?:μια|μία)\s+)?(?:(?:νέα|νεα)\s+)?εργασ(?:ία|ια)\s+(.+)$/i);
+ if(taskAlias){t=taskAlias[1].trim();if(!t||t.length>500)return "Δώσε περιγραφή εργασίας έως 500 χαρακτήρες.";state.tasks.unshift({id:uid(),text:t,date:"",done:false});changed("Εργασία μέσω JARVIS");return "Πρόσθεσα την εργασία σου."}
  if(n.startsWith("προσθεσε εργασια ")||n.startsWith("νεα εργασια ")||n.startsWith("add task ")){
   t=take(/^(πρόσθεσε εργασία|προσθεσε εργασια|νέα εργασία|νεα εργασια|add task)\s+/i);
   if(t===s)t=s.split(/\s+/).slice(n.startsWith("add ")?2:2).join(" ");
   if(!t||t.length>500)return "Δώσε περιγραφή εργασίας έως 500 χαρακτήρες.";
   state.tasks.unshift({id:uid(),text:t,date:"",done:false});changed("Εργασία μέσω JARVIS");return "Πρόσθεσα την εργασία σου.";
+ }
+ const completeAlias=n.match(/^(?:ολοκληρωσε|τελειωσε)\s+(?:(?:την|τη)\s+)?εργασια\s+(\d+)$/);
+ if(completeAlias){
+  let i=Number(completeAlias[1])-1,a=state.tasks.filter(x=>!x.done);
+  if(!a[i])return "Δεν βρήκα αυτόν τον αριθμό. Ζήτησε «εργασίες».";
+  a[i].done=true;changed("Ολοκλήρωση εργασίας μέσω JARVIS");return "Ολοκληρώθηκε η εργασία.";
  }
  if(n.startsWith("ολοκληρωσε εργασια ")){
   let i=Number(n.split(/\s+/).at(-1))-1,a=state.tasks.filter(x=>!x.done);
@@ -541,6 +563,9 @@ function commandLocal(raw){
   a[i].done=true;changed("Ολοκλήρωση εργασίας μέσω JARVIS");return "Ολοκληρώθηκε η εργασία.";
  }
  if(["σημειωσεις","notes"].includes(n))return state.notes.length?state.notes.map(x=>x.text).join("\n\n"):"Δεν υπάρχουν σημειώσεις.";
+ if(["τι ραντεβου εχω","δειξε μου τα ραντεβου","επερχομενα ραντεβου"].includes(n))return commandLocal("ραντεβού");
+ const noteAlias=s.match(/^(?:κράτησε|κρατησε|πρόσθεσε|προσθεσε|σημείωσε|σημειωσε)(?: μου)?\s+(?:(?:μια|μία)\s+)?(?:σημείωση|σημειωση)\s+(.+)$/i);
+ if(noteAlias){t=noteAlias[1].trim();if(!t||t.length>10000)return "Δώσε έγκυρο κείμενο σημείωσης.";state.notes.unshift({id:uid(),text:t});changed("Σημείωση μέσω JARVIS");return "Αποθήκευσα τη σημείωση."}
  if(n.startsWith("κρατησε σημειωση ")||n.startsWith("προσθεσε σημειωση ")){
   t=s.split(/\s+/).slice(2).join(" ");if(!t||t.length>10000)return "Δώσε έγκυρο κείμενο σημείωσης.";
   state.notes.unshift({id:uid(),text:t});changed("Σημείωση μέσω JARVIS");return "Αποθήκευσα τη σημείωση.";
@@ -696,6 +721,11 @@ function routeVoiceCommand(text){
  let s=text.trim().replace(/^(?:jarvis|τζ[άα]ρβις)[\s,.:!]+/iu,"").trim();
  let n=norm(s).replace(/[.!?;·]+$/g,"").trim();
  if(englishRoute(s))return s;
+ if(/^(?:τι εχω να κανω|τι εκκρεμει|δειξε μου τις εργασιες|πες μου τις εργασιες|εργασιες μου|ανοιχτες υποχρεωσεις)$/.test(n))return "εργασίες";
+ if(/^(?:τι ραντεβου εχω|δειξε μου τα ραντεβου|επερχομενα ραντεβου)$/.test(n))return "ραντεβού";
+ if(/^(?:προσθεσε|βαλε|καταχωρησε|δημιουργησε)(?: μου)? (?:(?:μια) )?(?:(?:νεα) )?εργασια \S/.test(n))return s;
+ if(/^(?:ολοκληρωσε|τελειωσε) (?:(?:την|τη) )?εργασια \d+$/.test(n))return s;
+ if(/^(?:κρατησε|προσθεσε|σημειωσε)(?: μου)? (?:(?:μια) )?σημειωση \S/.test(n))return s;
  if(/^(?:δειξε|εμφανισε|ποιες ειναι) (?:τις |οι )?(?:ανοιχτες )?εργασιες(?: μου)?$/.test(n))return "εργασίες";
  if(/^(?:δειξε|εμφανισε) (?:τις )?σημειωσεις(?: μου)?$/.test(n))return "σημειώσεις";
  if(/^(?:δειξε|εμφανισε) (?:τα )?(?:ραντεβου|ημερολογιο)(?: μου)?$/.test(n))return "ραντεβού";
@@ -993,7 +1023,7 @@ $("importFile").onchange=async e=>{
  }catch{toast("Μη έγκυρο αντίγραφο. Τα δεδομένα διατηρήθηκαν.");}finally{e.target.value=""}
 };
 function init(){
- migrate();drawCore();$("dateNow").textContent=new Intl.DateTimeFormat("el-GR",{dateStyle:"full"}).format(new Date());
+ migrate();drawCore();$("dateNow").textContent=new Intl.DateTimeFormat("el-GR",{dateStyle:"full"}).format(new Date());$("speakToggle").textContent="🔊 Φωνή on";
  $("ledgerDate").value=today();syncModel();render();go("home");
  bubble("JARVIS","Στη διάθεσή σου. Ποια είναι η προτεραιότητά μας σήμερα;");
  initOffline();initSpeech();refreshPiper();globalThis.speechSynthesis?.addEventListener?.("voiceschanged",updateTtsStatus);checkDot();setInterval(checkDot,60000);
@@ -1001,5 +1031,6 @@ function init(){
 }
 init();
 </script>
+ <script src="./jarvis-all.js" defer></script>
 </body>
 </html>
