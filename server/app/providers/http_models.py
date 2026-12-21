@@ -58,7 +58,7 @@ class HttpModelProvider:
             elif self.provider == "gemini":
                 response = await client.post(
                     f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
-                    params={"key": self.api_key},
+                    headers={"x-goog-api-key": self.api_key},
                     json={"systemInstruction": {"parts": [{"text": system}]},
                           "contents": [{"role": "user", "parts": [{"text": user}]}],
                           "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}},
