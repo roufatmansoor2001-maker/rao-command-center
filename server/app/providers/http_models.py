@@ -22,6 +22,7 @@ class _ModelPayload(BaseModel):
 
 class HttpModelProvider:
     def __init__(self, provider: str, api_key: str, model: str, timeout: float = 45):
+        self.provider = provider
         self.provider_name = provider
         self.api_key = api_key
         self.model = model
