@@ -40,7 +40,19 @@
 
 Η οπτική ομάδα δεν προσποιείται ότι οι Agents εκτελούνται. Η ένδειξη runtime παραμένει μη συνδεδεμένη μέχρι να αναπτυχθεί και να συνδεθεί πραγματικό backend. Η πραγματική επικοινωνία Agents, η ζωντανή ροή συμβάντων και οι διαφορετικές φωνές παραμένουν επόμενα βήματα.
 
-
 ## Σύνδεση πραγματικού multi-agent runtime
 
 Στο AI Council υπάρχει πλέον ξεχωριστή ενότητα «Πραγματική συνεργασία Agents». Συμπλήρωσε το URL του ιδιωτικού backend και, αν έχει ενεργοποιηθεί authentication, το RAO API token. Το token μένει μόνο στη μνήμη της τρέχουσας σελίδας. Πρώτα χρησιμοποίησε «Έλεγχος σύνδεσης» και μετά «Εκτέλεση ομάδας». Η εκτέλεση απαιτεί backend deployment και server-side provider configuration· χωρίς αυτά η εφαρμογή δεν προσποιείται ότι οι Agents εργάζονται. Οι απαντήσεις, τα handoffs και οι καταστάσεις εμφανίζονται από την πραγματική απόκριση του backend. Η πρόοδος των Agents εμφανίζεται με polling των πραγματικών συμβάντων που αποθηκεύει ο server. Δεν χρησιμοποιείται ακόμη SSE/WebSocket.
+
+### Ollama Cloud (όχι μόνο τοπικό Ollama)
+
+Το backend μπορεί να συνδεθεί στο Ollama Cloud μέσω του OpenAI-compatible provider, χωρίς να εγκατασταθεί Ollama στον server. Η επίσημη διεύθυνση είναι `https://ollama.com/v1/chat/completions`. Απαιτείται ξεχωριστό Ollama API key και αναγνωριστικό μοντέλου από τον κατάλογο Cloud. Στο backend ορίζονται ως server-side secrets/configuration:
+
+- `RAO_AGENT_PROVIDER_<AGENT>=openai_compatible`
+- `OPENAI_COMPATIBLE_BASE_URL=https://ollama.com/v1/chat/completions`
+- `OPENAI_COMPATIBLE_MODEL=<cloud-model-id>`
+- `OPENAI_COMPATIBLE_API_KEY=<ollama-api-key>`
+
+Το API key δεν μπαίνει ποτέ στο GitHub, στο frontend ή σε μήνυμα συνομιλίας. Τοπικό Ollama χρησιμοποιεί διαφορετικό endpoint (`http://127.0.0.1:11434/v1/chat/completions`) και δεν χρειάζεται cloud key. Το cloud inference απαιτεί λογαριασμό και API key· η εγγραφή από μόνη της δεν συνδέει το JARVIS ούτε εγγυάται δωρεάν απεριόριστη χρήση. Πριν από ενεργοποίηση ελέγχονται το διαθέσιμο υπόλοιπο, τα όρια και οι δυνατότητες του επιλεγμένου μοντέλου. Η τεκμηρίωση Ollama αναφέρει ότι τα cloud μοντέλα δεν υποστηρίζουν προς το παρόν structured outputs, επομένως απαιτείται ξεχωριστός έλεγχος συμβατότητας με το JSON output του RAO runtime πριν θεωρηθεί λειτουργική η σύνδεση.
+
+Μην καταχωρείς πραγματικά κλειδιά στο αποθετήριο. Η ρύθμιση provider από μόνη της δεν σημαίνει ότι το backend έχει αναπτυχθεί ή ότι οι Agents είναι ενεργοί.
