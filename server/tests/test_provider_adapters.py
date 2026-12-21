@@ -1,0 +1,93 @@
+import json
+
+import httpx
+import pytest
+from pydantic import ValidationError
+
+from app.providers.http_models import HttpModelProvider
+from app.schemas import AgentId, AgentTask
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("provider", "expected_url", "expected_header", "expected_value"),
+    [
+        ("openai", "https://api.openai.com/v1/chat/completions", "authorization", "Bearer test-secret"),
+        ("anthropic", "https://api.anthropic.com/v1/messages", "x-api-key", "test-secret"),
+        ("gemini", "https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent", "x-goog-api-key", "test-secret"),
+    ],
+)
+async def test_provider_adapters_keep_keys_in_headers_and_validate_output(
+    monkeypatch, provider, expected_url, expected_header, expected_value
+):
+    requests = []
+    output = {
+        "summary": "Έλεγχος ολοκληρώθηκε",
+        "findings": ["Εύρημα Α"],
+        "evidence": ["Τεκμήριο 1"],
+        "risks": ["Κίνδυνος Β"],
+        "confidence": 0.85,
+        "questions": ["Χρειάζεται επιβεβαίωση"],
+    }
+
+    async def handler(request):
+        requests.append(request)
+        if provider == "openai":
+            body = {"choices": [{"message": {"content": json.dumps(output, ensure_ascii=False)}}]}
+        elif provider == "anthropic":
+            body = {"content": [{"type": "text", "text": json.dumps(output, ensure_ascii=False)}]}
+        else:
+            body = {"candidates": [{"content": {"parts": [{"text": json.dumps(output, ensure_ascii=False)}]}}]}
+        return httpx.Response(200, json=body)
+
+    transport = httpx.MockTransport(handler)
+    original_client = httpx.AsyncClient
+
+    def mocked_client(*args, **kwargs):
+        return original_client(*args, transport=transport, **kwargs)
+
+    monkeypatch.setattr("app.providers.http_models.httpx.AsyncClient", mocked_client)
+    task = AgentTask(
+        run_id="provider-test-run",
+        agent_id=AgentId.STRATEGOS,
+        objective="Έλεγξε το επιχειρησιακό πλάνο",
+    )
+    result = await HttpModelProvider(provider, "test-secret", "test-model").execute(task, "Strategy")
+
+    assert len(requests) == 1
+    request = requests[0]
+    assert str(request.url) == expected_url
+    assert request.headers[expected_header] == expected_value
+    assert "test-secret" not in str(request.url)
+    assert result.summary == output["summary"]
+    assert result.findings == output["findings"]
+    assert result.confidence == 0.85
+
+
+@pytest.mark.asyncio
+async def test_provider_rejects_malformed_or_unbounded_model_output(monkeypatch):
+    async def handler(request):
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": json.dumps({
+                "summary": "",
+                "findings": "not-an-array",
+                "confidence": 4.2,
+            })}}]},
+        )
+
+    transport = httpx.MockTransport(handler)
+    original_client = httpx.AsyncClient
+
+    def mocked_client(*args, **kwargs):
+        return original_client(*args, transport=transport, **kwargs)
+
+    monkeypatch.setattr("app.providers.http_models.httpx.AsyncClient", mocked_client)
+    task = AgentTask(
+        run_id="provider-invalid-run",
+        agent_id=AgentId.STRATEGOS,
+        objective="Validate provider output",
+    )
+
+    with pytest.raises(ValidationError):
+        await HttpModelProvider("openai", "test-secret", "test-model").execute(task, "Strategy")
