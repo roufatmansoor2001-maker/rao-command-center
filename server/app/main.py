@@ -3,6 +3,7 @@ import os
 import secrets
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from .agents import AGENTS
 from .orchestrator import AgentOrchestrator
@@ -26,6 +27,9 @@ app = FastAPI(
     version="0.2.0",
     description="Private multi-agent runtime. Configure providers and API auth in server-side environment variables.",
 )
+
+_allowed_origins = [x.strip() for x in os.getenv("RAO_ALLOWED_ORIGINS", "https://roufatmansoor2001-maker.github.io,http://localhost:8000,http://127.0.0.1:8000").split(",") if x.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=_allowed_origins, allow_credentials=False, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
 
 
 async def require_api_key(authorization: str | None = Header(default=None)):
