@@ -1,5 +1,6 @@
 """Server-side adapters for hosted and OpenAI-compatible model APIs."""
 import os
+from urllib.parse import urlparse
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
@@ -62,14 +63,23 @@ class HttpModelProvider:
                 else:
                     url = os.environ["OPENAI_COMPATIBLE_BASE_URL"]
                 headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
-                response = await client.post(
-                    url,
-                    headers=headers,
-                    json={"model": self.model, "temperature": 0.2,
-                          "response_format": {"type": "json_object"},
-                          "messages": [{"role": "system", "content": system},
-                                       {"role": "user", "content": user}]},
+                request_body = {
+                    "model": self.model,
+                    "temperature": 0.2,
+                    "messages": [
+                        {"role": "system", "content": system},
+                        {"role": "user", "content": user},
+                    ],
+                }
+                # Ollama Cloud currently rejects structured-output response_format.
+                # Keep the JSON-only instruction and validate the returned JSON locally.
+                is_ollama_cloud = (
+                    self.provider == "openai_compatible"
+                    and urlparse(url).hostname == "ollama.com"
                 )
+                if not is_ollama_cloud:
+                    request_body["response_format"] = {"type": "json_object"}
+                response = await client.post(url, headers=headers, json=request_body)
                 response.raise_for_status()
                 raw = response.json()["choices"][0]["message"]["content"]
             elif self.provider == "anthropic":
