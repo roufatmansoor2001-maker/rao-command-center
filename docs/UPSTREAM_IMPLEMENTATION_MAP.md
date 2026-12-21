@@ -76,3 +76,12 @@ This project should reuse proven open-source implementations where practical, ra
 5. Keep provider keys server-side; never put secrets in GitHub Pages or browser JS.
 6. No paid provider activation, API calls, external messages, or deployment without explicit user approval.
 7. Do not copy a large upstream application wholesale without its backend dependency, license notices, security model, and dependency review.
+
+
+## Live runtime bridge (UI integration)
+- `jarvis-runtime-bridge.js` adds a backend URL and optional bearer-token field to the AI Council, plus an explicit connection check and multi-agent run action.
+- The API token is held only in page memory and is not written to localStorage or the repository. Model provider keys are server-side environment variables only.
+- The bridge calls `GET /health` and `POST /v1/runs`, then renders actual specialist summaries, findings, risks, questions, persisted handoffs and JARVIS synthesis when available.
+- It emits returned backend events to the constellation so agent cores reflect real queued/running/completed/error states. Since the current API is synchronous, live mid-run streaming is not yet implemented; the UI shows an honest waiting state until the server returns.
+- FastAPI CORS is restricted by `RAO_ALLOWED_ORIGINS`, defaulting to the RAO GitHub Pages origin and local development origins. Set the exact production origin(s) when deploying.
+- The runtime is not deployed. A private backend URL, `RAO_API_TOKEN`, provider selections and provider credentials still need owner-controlled configuration. No keys or paid provider requests were added.
