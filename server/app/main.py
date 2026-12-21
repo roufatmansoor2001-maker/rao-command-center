@@ -1,27 +1,61 @@
-"""FastAPI entry point for the RAO JARVIS runtime foundation."""
-from fastapi import FastAPI, HTTPException
+"""FastAPI entry point for the RAO JARVIS runtime."""
+import os
+import secrets
+
+from fastapi import Depends, FastAPI, Header, HTTPException
 
 from .agents import AGENTS
 from .orchestrator import AgentOrchestrator
+from .persistence import EventStore
 from .providers.base import ProviderNotConfigured
-from .schemas import RunRequest, RunResponse
+from .providers.http_models import HttpModelProvider
+from .schemas import AgentId, RunRequest, RunResponse
 
-app = FastAPI(title="RAO JARVIS Agent Runtime", version="0.1.0",
-              description="Provider-neutral agent orchestration foundation. No provider is enabled by default.")
-orchestrator = AgentOrchestrator()
+store = EventStore()
+providers = {}
+for agent in AgentId:
+    provider_name = os.getenv(f"RAO_AGENT_PROVIDER_{agent.value}", "").strip().lower()
+    if provider_name in {"openai", "anthropic", "gemini"}:
+        adapter = HttpModelProvider.from_env(provider_name)
+        if adapter:
+            providers[agent] = adapter
+
+orchestrator = AgentOrchestrator(providers=providers, store=store, max_agents_per_run=6)
+app = FastAPI(
+    title="RAO JARVIS Agent Runtime",
+    version="0.2.0",
+    description="Private multi-agent runtime. Configure providers and API auth in server-side environment variables.",
+)
+
+
+async def require_api_key(authorization: str | None = Header(default=None)):
+    expected = os.getenv("RAO_API_TOKEN")
+    if not expected:
+        # Development mode only. Production deployment must set RAO_API_TOKEN.
+        if os.getenv("RAO_ENV", "development").lower() == "production":
+            raise HTTPException(status_code=503, detail="RAO_API_TOKEN is required in production.")
+        return
+    supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
+    if not secrets.compare_digest(supplied, expected):
+        raise HTTPException(status_code=401, detail="Invalid or missing bearer token.")
 
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "runtime": "foundation", "provider_count": len(orchestrator.providers)}
+    return {
+        "status": "ok",
+        "runtime": "multi-agent-foundation",
+        "configured_agent_providers": len(providers),
+        "authentication": "enabled" if os.getenv("RAO_API_TOKEN") else "development-only",
+    }
 
 
-@app.get("/v1/agents")
+@app.get("/v1/agents", dependencies=[Depends(require_api_key)])
 async def list_agents():
     return {"agents": [agent.model_dump(mode="json") for agent in AGENTS]}
 
 
-@app.post("/v1/runs", response_model=RunResponse)
+@app.post("/v1/runs", response_model=RunResponse, dependencies=[Depends(require_api_key)])
 async def create_run(request: RunRequest):
     try:
         return await orchestrator.run(request)
@@ -29,7 +63,15 @@ async def create_run(request: RunRequest):
         raise HTTPException(status_code=503, detail={
             "code": "provider_not_configured",
             "message": str(exc),
-            "next_step": "Configure an approved server-side provider adapter; no fake response was generated.",
+            "next_step": "Configure approved provider credentials as server-side environment secrets.",
         }) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=502, detail={"code": "provider_contract_error", "message": str(exc)}) from exc
+        raise HTTPException(status_code=422, detail={"code": "invalid_run", "message": str(exc)}) from exc
+
+
+@app.get("/v1/runs/{run_id}", dependencies=[Depends(require_api_key)])
+async def get_run(run_id: str):
+    data = store.get_run(run_id)
+    if not data:
+        raise HTTPException(status_code=404, detail="Run not found.")
+    return data
