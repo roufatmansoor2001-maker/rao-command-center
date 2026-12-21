@@ -44,7 +44,7 @@ async def test_sequential_agents_receive_persisted_handoffs_and_jarvis_synthesiz
     orchestrator = AgentOrchestrator({AgentId.STRATEGOS: provider, AgentId.SECURITY: provider, AgentId.JARVIS: provider}, store=store)
     response = await orchestrator.run(RunRequest(objective="Assess the RAO rollout", agents=[AgentId.STRATEGOS, AgentId.SECURITY]), run_id="handoff-run")
     assert response.status == "completed"
-    assert response.synthesis.startswith("Master coordinator and final synthesis.")
+    assert response.synthesis == "Test result for Master coordinator and final synthesis."
     assert len(response.messages) == 1
     assert response.messages[0].from_agent == AgentId.STRATEGOS
     assert response.messages[0].to_agent == AgentId.SECURITY
