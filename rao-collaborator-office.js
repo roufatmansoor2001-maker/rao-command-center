@@ -55,7 +55,7 @@ const sel=$("role");if(sel){const o=[...sel.options].find(x=>x.value===a.role);i
 const title=$("councilRoomTitle"),desc=$("councilRoomDesc"),face=$("councilRoomFace");
 if(title)title.textContent=a.name+" · PRIVATE ROOM";if(desc)desc.textContent=a.desc;if(face)face.innerHTML=portrait(a);
 const nav=document.querySelector('#nav [data-go="council"]');if(nav)nav.click();
-if($("mission")){$("mission").placeholder="Περιέγραψε την αποστολή για "+a.name+"…";$("mission").focus({preventScroll:true)}
+if($("mission")){$("mission").placeholder="Περιέγραψε την αποστολή για "+a.name+"…";$("mission").focus({preventScroll:true})}
 }
 function person(a){
 const b=document.createElement("button");b.type="button";b.className="office-person";b.style.setProperty("--person-color",a.color);b.setAttribute("aria-label","Άνοιγμα χώρου "+a.name);
