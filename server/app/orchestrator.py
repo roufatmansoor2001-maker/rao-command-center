@@ -69,9 +69,21 @@ class AgentOrchestrator:
                 event = AgentEvent(run_id=run_id, agent_id=agent_id, status=status)
                 events.append(event)
                 self.store.add_event(event)
-            result = await self.providers[agent_id].execute(task, definition.role)
-            if result.run_id != run_id or result.task_id != task.task_id or result.agent_id != agent_id:
-                raise ValueError("Provider returned a result that does not match its assigned task.")
+            try:
+                result = await self.providers[agent_id].execute(task, definition.role)
+                if result.run_id != run_id or result.task_id != task.task_id or result.agent_id != agent_id:
+                    raise ValueError("Provider returned a result that does not match its assigned task.")
+            except Exception as exc:
+                failure = AgentEvent(
+                    run_id=run_id,
+                    agent_id=agent_id,
+                    status=AgentStatus.ERROR,
+                    detail=f"Agent failed ({type(exc).__name__}). Check server logs for the private diagnostic.",
+                )
+                events.append(failure)
+                self.store.add_event(failure)
+                self.store.finish_run(run_id, "error")
+                raise
             results.append(result)
             self.store.add_result(result)
 
@@ -114,9 +126,21 @@ class AgentOrchestrator:
             event = AgentEvent(run_id=run_id, agent_id=AgentId.JARVIS, status=AgentStatus.RUNNING)
             events.append(event)
             self.store.add_event(event)
-            master = await jarvis_provider.execute(synthesis_task, self.agent_index[AgentId.JARVIS].role)
-            if master.run_id != run_id or master.task_id != synthesis_task.task_id:
-                raise ValueError("JARVIS provider returned a result for a different task.")
+            try:
+                master = await jarvis_provider.execute(synthesis_task, self.agent_index[AgentId.JARVIS].role)
+                if master.run_id != run_id or master.task_id != synthesis_task.task_id or master.agent_id != AgentId.JARVIS:
+                    raise ValueError("JARVIS provider returned a result for a different task.")
+            except Exception as exc:
+                failure = AgentEvent(
+                    run_id=run_id,
+                    agent_id=AgentId.JARVIS,
+                    status=AgentStatus.ERROR,
+                    detail=f"JARVIS synthesis failed ({type(exc).__name__}). Check server logs for the private diagnostic.",
+                )
+                events.append(failure)
+                self.store.add_event(failure)
+                self.store.finish_run(run_id, "error")
+                raise
             synthesis = master.summary
             self.store.add_result(master)
             event = AgentEvent(run_id=run_id, agent_id=AgentId.JARVIS, status=AgentStatus.COMPLETED)
