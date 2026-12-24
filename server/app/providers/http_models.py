@@ -89,7 +89,10 @@ class HttpModelProvider:
                 if self.provider == "openai":
                     url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1/chat/completions")
                 else:
-                    url = self.base_url
+                    # Keep direct-constructor compatibility for existing deployments/tests.
+                    url = self.base_url or os.getenv("OPENAI_COMPATIBLE_BASE_URL")
+                if not url:
+                    raise RuntimeError(f"No endpoint configured for provider: {self.provider}")
                 headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
                 request_body = {
                     "model": self.model,
