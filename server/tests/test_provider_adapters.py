@@ -184,3 +184,34 @@ def test_hosted_compatible_provider_requires_server_side_key(monkeypatch):
     monkeypatch.delenv("RAO_PROVIDER_GROQ_API_KEY", raising=False)
 
     assert HttpModelProvider.from_env("groq") is None
+
+
+@pytest.mark.parametrize(
+    ("provider", "base_url"),
+    [
+        ("ollama", "https://ollama.com/v1/chat/completions"),
+        ("ollama", "https://cloud.example/v1/chat/completions"),
+        ("groq", "http://api.groq.com/openai/v1/chat/completions"),
+    ],
+)
+def test_hosted_or_remote_provider_never_allows_keyless_or_insecure_access(
+    monkeypatch, provider, base_url
+):
+    prefix = f"RAO_PROVIDER_{provider.upper()}"
+    monkeypatch.setenv(f"{prefix}_MODEL", "test-model")
+    monkeypatch.setenv(f"{prefix}_BASE_URL", base_url)
+    monkeypatch.delenv(f"{prefix}_API_KEY", raising=False)
+
+    assert HttpModelProvider.from_env(provider) is None
+
+
+def test_local_ollama_allows_keyless_loopback_only(monkeypatch):
+    prefix = "RAO_PROVIDER_OLLAMA"
+    monkeypatch.setenv(f"{prefix}_MODEL", "test-model")
+    monkeypatch.setenv(f"{prefix}_BASE_URL", "http://127.0.0.1:11434/v1/chat/completions")
+    monkeypatch.delenv(f"{prefix}_API_KEY", raising=False)
+
+    adapter = HttpModelProvider.from_env("ollama")
+
+    assert adapter is not None
+    assert adapter.api_key is None
