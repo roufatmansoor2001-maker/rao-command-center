@@ -1,13 +1,15 @@
 # RAO JARVIS Agent Runtime
 
-Private backend for the existing RAO Command Center. It is not deployed by this repository change.
+Private backend for the RAO Command Center. This runtime is a development foundation; it is not deployed by this repository change.
 
 ## What is implemented
 - Stable seven-agent roster and typed task, message, result, event and run contracts.
 - Sequential specialist orchestration. Each specialist receives the preceding specialist's findings through persisted handoff messages.
 - SQLite persistence for runs, events, messages and results (single-instance development foundation).
 - Optional JARVIS synthesis provider after specialist results.
-- Server-side HTTP adapters for OpenAI, Anthropic, Gemini, and OpenAI-compatible endpoints (including local Ollama or a separately hosted compatible gateway).
+- Server-side adapters for Anthropic Claude API, Google Gemini, OpenAI, and independently configured OpenAI-compatible providers such as Groq, OpenRouter, local Ollama, Cloudflare Workers AI gateways, Mistral-compatible endpoints and other compatible services.
+- Each agent can use a different provider, endpoint, model and server-side key.
+- Health endpoint reports which provider is actually configured for each agent.
 - Bearer-token authentication when `RAO_API_TOKEN` is set; production mode refuses to start serving protected routes without it.
 - Restricted CORS using `RAO_ALLOWED_ORIGINS`.
 - `GET /health`, `GET /v1/agents`, `POST /v1/runs` (synchronous), `POST /v1/runs/start` (background), and `GET /v1/runs/{run_id}` (polling history).
@@ -25,29 +27,65 @@ uvicorn app.main:app --reload
 
 Open `http://127.0.0.1:8000/health` and `http://127.0.0.1:8000/docs`.
 
-## Provider configuration
-Configure each agent independently using server-side environment variables. For local Ollama, set `RAO_AGENT_PROVIDER_STRATEGOS=openai_compatible`, `OPENAI_COMPATIBLE_BASE_URL=http://127.0.0.1:11434/v1/chat/completions`, and `OPENAI_COMPATIBLE_MODEL` to an installed model. The API key is optional for local Ollama. For hosted compatible endpoints, set `OPENAI_COMPATIBLE_BASE_URL` and `OPENAI_COMPATIBLE_API_KEY` as server-side values. Example only:
+## Independent provider configuration
+
+Set the provider for each agent with `RAO_AGENT_PROVIDER_<AGENT>`. For compatible providers, use the matching `RAO_PROVIDER_<PROVIDER>_MODEL`, `RAO_PROVIDER_<PROVIDER>_BASE_URL`, and `RAO_PROVIDER_<PROVIDER>_API_KEY` server-side variables.
+
+Example only — values below are illustrative and do not activate any provider:
 
 ```bash
-export RAO_AGENT_PROVIDER_STRATEGOS=openai
-export RAO_AGENT_PROVIDER_PROFIT_HUNTER=anthropic
-export RAO_AGENT_PROVIDER_JARVIS=openai
-export OPENAI_API_KEY=...
-export OPENAI_MODEL=...
+# Assign different providers to different specialists
+export RAO_AGENT_PROVIDER_JARVIS=gemini
+export RAO_AGENT_PROVIDER_STRATEGOS=groq
+export RAO_AGENT_PROVIDER_DEVILS_ADVOCATE=anthropic
+export RAO_AGENT_PROVIDER_TAX_EATER=ollama
+export RAO_AGENT_PROVIDER_MONEY_MANAGER=openrouter
+export RAO_AGENT_PROVIDER_PROFIT_HUNTER=groq
+export RAO_AGENT_PROVIDER_SECURITY=ollama
+
+# Gemini (direct API adapter)
+export GEMINI_API_KEY=...
+export GEMINI_MODEL=...
+
+# Claude API (Anthropic adapter; API use is generally paid)
 export ANTHROPIC_API_KEY=...
 export ANTHROPIC_MODEL=...
+
+# Groq (OpenAI-compatible)
+export RAO_PROVIDER_GROQ_BASE_URL=https://api.groq.com/openai/v1/chat/completions
+export RAO_PROVIDER_GROQ_API_KEY=...
+export RAO_PROVIDER_GROQ_MODEL=...
+
+# OpenRouter (use an explicitly free model ID to keep inference at zero cost)
+export RAO_PROVIDER_OPENROUTER_BASE_URL=https://openrouter.ai/api/v1/chat/completions
+export RAO_PROVIDER_OPENROUTER_API_KEY=...
+export RAO_PROVIDER_OPENROUTER_MODEL=openrouter/free
+
+# Local Ollama — no hosted API key or per-token charge
+export RAO_PROVIDER_OLLAMA_BASE_URL=http://127.0.0.1:11434/v1/chat/completions
+export RAO_PROVIDER_OLLAMA_MODEL=...
+
+# Protect the backend
 export RAO_API_TOKEN=...
 export RAO_ENV=production
 export RAO_ALLOWED_ORIGINS=https://roufatmansoor2001-maker.github.io
 ```
 
-The example above is not a recommendation to purchase or enable providers. Provider API usage may incur separate charges. Do not put credentials in the frontend, GitHub, screenshots, or chat. No provider is configured by default. Without a provider for every selected specialist, `POST /v1/runs` returns HTTP 503 rather than inventing an answer.
+For Google Gemini, Anthropic, and OpenAI, use their provider-specific `*_API_KEY` and `*_MODEL` variables. For local Ollama, the API key is intentionally optional. For hosted compatible providers, a server-side key is required.
 
-For local development, leave `RAO_ENV` unset and use the local development origin. For a deployed service, set a strong random `RAO_API_TOKEN`, restrict `RAO_ALLOWED_ORIGINS` to exact trusted origins, and use HTTPS.
+## Free-first and no-surprise-billing policy
+- Local Ollama is the preferred route for confidential company data when suitable local hardware is available.
+- Gemini, Groq and OpenRouter may offer free access, but quotas, model availability, terms and data-use policies vary and can change. Verify the current account limits before use.
+- For OpenRouter, use only a model explicitly marked free or the `openrouter/free` router. Do not configure paid fallback models.
+- Claude API is supported technically but must not be described as a free API. Do not configure it unless an approved no-cost entitlement exists or the user explicitly approves the cost.
+- There is no automatic fallback to an unconfigured provider. Provider errors, missing credentials and rate limits must remain visible; the runtime must never silently switch to a paid model.
+- Free hosted services must not receive confidential Rao financial, employee, rider, customer, tax or banking data by default. Review data terms and use local/private inference for sensitive workflows.
+- Never put credentials in the frontend, Git, screenshots, chat, or public repository files. Store them only in the backend host's encrypted secret manager.
 
 ## Important limitations before production
+- This is a provider registry/configuration foundation, not a deployed service. Provider credentials and the private backend URL still need to be configured outside GitHub.
 - The UI uses a background-run endpoint and polls persisted events for mid-run progress. SSE/WebSocket streaming is not implemented yet.
-- SQLite is suitable only for a single-instance foundation; production hosting needs durable encrypted storage, backups and retention controls.
+- SQLite is suitable only for a single-instance development foundation; production hosting needs durable encrypted storage, backups and retention controls.
 - Add rate limiting, per-agent/provider spend limits, structured audit logging, PII minimization and robust failure recovery before wider exposure.
 - Provider adapters need integration tests against the selected models and their current API schemas.
 - Full browser/device and end-to-end deployment tests have not yet been completed.
