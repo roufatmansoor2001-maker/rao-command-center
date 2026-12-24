@@ -10,7 +10,7 @@ Private backend for the RAO Command Center. This runtime is a development founda
 - Server-side adapters for Anthropic Claude API, Google Gemini, OpenAI, and independently configured OpenAI-compatible providers such as Groq, OpenRouter, local Ollama, Cloudflare Workers AI gateways, Mistral-compatible endpoints and other compatible services.
 - Each agent can use a different provider, endpoint, model and server-side key.
 - Health endpoint reports which provider is actually configured for each agent.
-- Bearer-token authentication when `RAO_API_TOKEN` is set; production mode refuses to start serving protected routes without it.
+- Bearer-token authentication when `RAO_API_TOKEN` is set; hosted/default mode requires the token before protected routes are served. Only explicit `RAO_ENV=development` disables auth for local development.
 - Restricted CORS using `RAO_ALLOWED_ORIGINS`.
 - `GET /health`, `GET /v1/agents`, `POST /v1/runs` (synchronous), `POST /v1/runs/start` (background), and `GET /v1/runs/{run_id}` (polling history).
 
@@ -22,7 +22,7 @@ cd server
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-uvicorn app.main:app --reload
+RAO_ENV=development uvicorn app.main:app --reload
 ```
 
 Open `http://127.0.0.1:8000/health` and `http://127.0.0.1:8000/docs`.
