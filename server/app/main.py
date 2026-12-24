@@ -10,14 +10,15 @@ from .agents import AGENTS
 from .orchestrator import AgentOrchestrator
 from .persistence import EventStore
 from .providers.base import ProviderNotConfigured
-from .providers.http_models import HttpModelProvider
+from .providers.http_models import COMPATIBLE_PROVIDERS, HttpModelProvider
 from .schemas import AgentEvent, AgentId, AgentStatus, RunRequest, RunResponse
 
 store = EventStore()
 providers = {}
+SUPPORTED_PROVIDERS = COMPATIBLE_PROVIDERS | {"openai", "anthropic", "gemini"}
 for agent in AgentId:
     provider_name = os.getenv(f"RAO_AGENT_PROVIDER_{agent.value}", "").strip().lower()
-    if provider_name in {"openai", "anthropic", "gemini", "openai_compatible"}:
+    if provider_name in SUPPORTED_PROVIDERS:
         adapter = HttpModelProvider.from_env(provider_name)
         if adapter:
             providers[agent] = adapter
@@ -25,8 +26,8 @@ for agent in AgentId:
 orchestrator = AgentOrchestrator(providers=providers, store=store, max_agents_per_run=6)
 app = FastAPI(
     title="RAO JARVIS Agent Runtime",
-    version="0.3.0",
-    description="Private multi-agent runtime. Configure providers and API auth in server-side environment variables.",
+    version="0.4.0",
+    description="Private multi-agent runtime with independent provider routing per agent.",
 )
 
 _allowed_origins = [x.strip() for x in os.getenv("RAO_ALLOWED_ORIGINS", "https://roufatmansoor2001-maker.github.io,http://localhost:8000,http://127.0.0.1:8000").split(",") if x.strip()]
@@ -49,8 +50,12 @@ async def require_api_key(authorization: str | None = Header(default=None)):
 async def health():
     return {
         "status": "ok",
-        "runtime": "multi-agent-foundation",
+        "runtime": "multi-agent-provider-router",
         "configured_agent_providers": len(providers),
+        "agent_provider_status": {
+            agent.value: providers[agent].provider_name if agent in providers else "not_configured"
+            for agent in AgentId
+        },
         "authentication": "enabled" if os.getenv("RAO_API_TOKEN") else "development-only",
     }
 
