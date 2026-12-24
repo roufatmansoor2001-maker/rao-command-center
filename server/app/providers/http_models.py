@@ -63,10 +63,19 @@ class HttpModelProvider:
                 api_key = os.getenv(f"{namespaced}_API_KEY")
             if not base_url:
                 return None
-            # Keyless access is limited to local endpoints (including legacy Ollama config).
-            local_host = urlparse(base_url).hostname in {"localhost", "127.0.0.1", "::1"}
-            if provider != "ollama" and not api_key and not local_host:
+
+            parsed = urlparse(base_url)
+            local_host = parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+            # Keyless requests are permitted only to loopback. Hosted endpoints must
+            # use HTTPS and a server-side key, including Ollama Cloud.
+            if parsed.username or parsed.password or not parsed.hostname:
                 return None
+            if local_host:
+                if parsed.scheme != "http":
+                    return None
+            elif parsed.scheme != "https" or not api_key:
+                return None
+
             return cls(provider, api_key, model, base_url=base_url)
 
         key = os.getenv(f"{prefix}_API_KEY")
