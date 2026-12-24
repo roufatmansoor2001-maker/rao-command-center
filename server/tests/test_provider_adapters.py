@@ -150,3 +150,68 @@ async def test_ollama_cloud_omits_unsupported_structured_output_flag(monkeypatch
     assert "response_format" not in body
     assert requests[0].headers["authorization"] == "Bearer ollama-test-key"
     assert result.summary == output["summary"]
+
+
+@pytest.mark.parametrize(
+    ("provider", "base_url", "requires_key"),
+    [
+        ("groq", "https://api.groq.com/openai/v1/chat/completions", True),
+        ("openrouter", "https://openrouter.ai/api/v1/chat/completions", True),
+        ("ollama", "http://127.0.0.1:11434/v1/chat/completions", False),
+    ],
+)
+def test_independent_compatible_provider_configuration(monkeypatch, provider, base_url, requires_key):
+    prefix = f"RAO_PROVIDER_{provider.upper()}"
+    monkeypatch.setenv(f"{prefix}_MODEL", "test-model")
+    monkeypatch.setenv(f"{prefix}_BASE_URL", base_url)
+    if requires_key:
+        monkeypatch.setenv(f"{prefix}_API_KEY", "provider-secret")
+    else:
+        monkeypatch.delenv(f"{prefix}_API_KEY", raising=False)
+
+    adapter = HttpModelProvider.from_env(provider)
+
+    assert adapter is not None
+    assert adapter.provider_name == provider
+    assert adapter.base_url == base_url
+    assert adapter.model == "test-model"
+    assert (adapter.api_key is not None) is requires_key
+
+
+def test_hosted_compatible_provider_requires_server_side_key(monkeypatch):
+    monkeypatch.setenv("RAO_PROVIDER_GROQ_MODEL", "test-model")
+    monkeypatch.setenv("RAO_PROVIDER_GROQ_BASE_URL", "https://api.groq.com/openai/v1/chat/completions")
+    monkeypatch.delenv("RAO_PROVIDER_GROQ_API_KEY", raising=False)
+
+    assert HttpModelProvider.from_env("groq") is None
+
+
+@pytest.mark.parametrize(
+    ("provider", "base_url"),
+    [
+        ("ollama", "https://ollama.com/v1/chat/completions"),
+        ("ollama", "https://cloud.example/v1/chat/completions"),
+        ("groq", "http://api.groq.com/openai/v1/chat/completions"),
+    ],
+)
+def test_hosted_or_remote_provider_never_allows_keyless_or_insecure_access(
+    monkeypatch, provider, base_url
+):
+    prefix = f"RAO_PROVIDER_{provider.upper()}"
+    monkeypatch.setenv(f"{prefix}_MODEL", "test-model")
+    monkeypatch.setenv(f"{prefix}_BASE_URL", base_url)
+    monkeypatch.delenv(f"{prefix}_API_KEY", raising=False)
+
+    assert HttpModelProvider.from_env(provider) is None
+
+
+def test_local_ollama_allows_keyless_loopback_only(monkeypatch):
+    prefix = "RAO_PROVIDER_OLLAMA"
+    monkeypatch.setenv(f"{prefix}_MODEL", "test-model")
+    monkeypatch.setenv(f"{prefix}_BASE_URL", "http://127.0.0.1:11434/v1/chat/completions")
+    monkeypatch.delenv(f"{prefix}_API_KEY", raising=False)
+
+    adapter = HttpModelProvider.from_env("ollama")
+
+    assert adapter is not None
+    assert adapter.api_key is None

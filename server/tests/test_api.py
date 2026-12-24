@@ -1,3 +1,9 @@
+import os
+
+# Test client intentionally opts into development mode; hosted deployments default
+# to production and must provide a bearer token before protected routes are served.
+os.environ["RAO_ENV"] = "development"
+
 from fastapi.testclient import TestClient
 
 from app.main import app
