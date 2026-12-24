@@ -38,7 +38,7 @@ async def require_api_key(authorization: str | None = Header(default=None)):
     expected = os.getenv("RAO_API_TOKEN")
     if not expected:
         # Development mode only. Production deployment must set RAO_API_TOKEN.
-        if os.getenv("RAO_ENV", "development").lower() == "production":
+        if os.getenv("RAO_ENV", "production").lower() != "development":
             raise HTTPException(status_code=503, detail="RAO_API_TOKEN is required in production.")
         return
     supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
