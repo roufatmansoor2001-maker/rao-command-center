@@ -90,3 +90,6 @@ For Google Gemini, Anthropic, and OpenAI, use their provider-specific `*_API_KEY
 - Provider adapters need integration tests against the selected models and their current API schemas.
 - Full browser/device and end-to-end deployment tests have not yet been completed.
 - No payment, messaging, phone call, publishing or other external action is implemented. Human approval remains mandatory for any future consequential action.
+
+
+Provider routing update is isolated on `feat/multi-provider-router` pending automated CI verification and review; no production deployment or credentials are included.
