@@ -54,3 +54,23 @@ def test_health_does_not_mislabel_production_auth_as_development(monkeypatch):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["authentication"] == "misconfigured"
+
+
+def test_run_rejects_context_larger_than_48_kb():
+    response = client.post(
+        "/v1/runs",
+        json={"objective": "Validate bounded input", "context": {"payload": "x" * 49_000}},
+    )
+    assert response.status_code == 422
+
+
+def test_run_rejects_more_than_seven_agent_ids():
+    response = client.post(
+        "/v1/runs",
+        json={
+            "objective": "Validate agent selection",
+            "agents": ["JARVIS", "STRATEGOS", "DEVILS_ADVOCATE", "TAX_EATER",
+                       "MONEY_MANAGER", "PROFIT_HUNTER", "SECURITY", "JARVIS"],
+        },
+    )
+    assert response.status_code == 422
