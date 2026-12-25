@@ -3,6 +3,8 @@ import hashlib
 import hmac
 import os
 import secrets
+
+import httpx
 import time
 from uuid import uuid4
 
@@ -14,7 +16,7 @@ from .orchestrator import AgentOrchestrator
 from .persistence import EventStore
 from .providers.base import ProviderNotConfigured
 from .providers.http_models import COMPATIBLE_PROVIDERS, HttpModelProvider
-from .schemas import AgentEvent, AgentId, AgentStatus, AgentTask, ChatRequest, DashboardLogin, RunRequest, RunResponse
+from .schemas import AgentEvent, AgentId, AgentStatus, AgentTask, ChatRequest, DashboardLogin, RunRequest, RunResponse, SpeechRequest
 
 store = EventStore()
 providers = {}
@@ -213,3 +215,42 @@ async def chat(request: ChatRequest):
             "diagnostic": type(exc).__name__,
         }) from exc
     return {"answer": result.summary, "agent": "JARVIS", "provider": provider.provider_name}
+
+
+@app.post("/v1/speech", dependencies=[Depends(require_api_key)])
+async def fish_audio_speech(request: SpeechRequest):
+    api_key = os.getenv("FISH_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(status_code=503, detail={
+            "code": "fish_audio_not_configured",
+            "message": "Fish Audio is not configured. Add FISH_API_KEY as a private server environment variable.",
+        })
+    model = os.getenv("FISH_AUDIO_MODEL", "s3-pro-free").strip() or "s3-pro-free"
+    reference_id = request.reference_id or os.getenv("FISH_AUDIO_REFERENCE_ID", "").strip()
+    payload = {"text": request.text, "format": "mp3", "latency": "balanced"}
+    if reference_id:
+        payload["reference_id"] = reference_id
+    try:
+        async with httpx.AsyncClient(timeout=60) as client:
+            upstream = await client.post(
+                "https://api.fish.audio/v1/tts",
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                    "model": model,
+                },
+                json=payload,
+            )
+        if upstream.status_code >= 400:
+            raise HTTPException(status_code=502, detail={
+                "code": "fish_audio_upstream_error",
+                "message": "Fish Audio rejected speech generation.",
+                "upstream_status": upstream.status_code,
+            })
+        if not upstream.content:
+            raise HTTPException(status_code=502, detail="Fish Audio returned an empty audio response.")
+        return Response(content=upstream.content, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+    except httpx.TimeoutException as exc:
+        raise HTTPException(status_code=504, detail="Fish Audio speech generation timed out.") from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=502, detail="Could not reach Fish Audio.") from exc
