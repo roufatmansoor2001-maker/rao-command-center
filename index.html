@@ -632,9 +632,9 @@ function englishLocal(raw){
  return answer;
 }
 const RAO_API="https://rao-ai-lab.onrender.com";
-const jarvisHistory=[];
+const jarvisHistory=[];let raoSessionToken="";
 async function remoteJarvisChat(message){
- const request=()=>fetch(RAO_API+"/v1/chat",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,messages:jarvisHistory.slice(-12)})});
+ const request=()=>fetch(RAO_API+"/v1/chat",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json",...(raoSessionToken?{Authorization:"Bearer "+raoSessionToken}:{})},body:JSON.stringify({message,messages:jarvisHistory.slice(-12)})});
  let response=await request();
  if(response.status===401){
   const password=prompt("Σύνδεση RAO JARVIS · Κωδικός πίνακα ελέγχου");
@@ -642,6 +642,7 @@ async function remoteJarvisChat(message){
   const login=await fetch(RAO_API+"/auth/login",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});
   const loginData=await login.json().catch(()=>({}));
   if(!login.ok)throw Error(loginData.detail||"Η σύνδεση απέτυχε. Έλεγξε τη ρύθμιση πρόσβασης στον server.");
+  raoSessionToken=loginData.session_token||"";
   response=await request();
  }
  const data=await response.json().catch(()=>({}));
