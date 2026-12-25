@@ -1,6 +1,6 @@
 # RAO JARVIS Agent Runtime
 
-Private backend for the RAO Command Center. This runtime is a development foundation; it is not deployed by this repository change.
+Private backend for the RAO Command Center. The service is deployed on Render; the provider registry is live, while model execution remains disabled until approved provider configuration is supplied.
 
 ## What is implemented
 - Stable seven-agent roster and typed task, message, result, event and run contracts.
@@ -29,9 +29,9 @@ Open `http://127.0.0.1:8000/health` and `http://127.0.0.1:8000/docs`.
 
 ## Current deployment status (2026-12-25)
 
-- The backend is deployed at `https://rao-ai-lab.onrender.com`; `/health` has returned HTTP 200 after the latest deployment.
+- The backend is deployed at `https://rao-ai-lab.onrender.com`; `/health` returns HTTP 200. GitHub Pages serves the connected Command Center frontend.
 - The frontend runtime bridge defaults to this backend and only sends the bearer token to this exact HTTPS origin.
-- The provider registry is deployed, but no model provider is currently configured in the Render environment. The health endpoint therefore reports `not_configured` for every agent. Real model calls and inter-agent handoffs are not yet active.
+- The provider registry is deployed, but no model provider is currently configured in the Render environment. The health endpoint therefore reports `not_configured` for every agent. Real model calls and inter-agent handoffs are not yet active. Both synchronous and background run endpoints now reject unavailable agents before creating or acknowledging a run.
 - Configure only provider credentials that are legitimately available to the account owner, after checking age eligibility, current terms, privacy, quotas and costs. Never put keys in the frontend or GitHub.
 - The uploaded Claude ZIP is not part of the production runtime. Its separate FastAPI router duplicates the existing Anthropic adapter, introduces a second token system and an in-memory spend counter that resets on restart. Do not install it alongside the current provider router. Claude support already exists through the shared provider adapter; the ZIP is retained only as an unintegrated reference.
 
@@ -91,9 +91,9 @@ For Google Gemini, Anthropic, and OpenAI, use their provider-specific `*_API_KEY
 - Never put credentials in the frontend, Git, screenshots, chat, or public repository files. Store them only in the backend host's encrypted secret manager.
 
 ## Important limitations before production
-- This is a provider registry/configuration foundation, not a deployed service. Provider credentials and the private backend URL still need to be configured outside GitHub.
+- This is a deployed provider registry/configuration foundation. Provider credentials still need to be configured outside GitHub.
 - The UI uses a background-run endpoint and polls persisted events for mid-run progress. SSE/WebSocket streaming is not implemented yet.
-- SQLite is suitable only for a single-instance development foundation; production hosting needs durable encrypted storage, backups and retention controls.
+- SQLite is currently configured for a single Render instance. On the Free plan its filesystem is ephemeral, so run history can be lost on restart/redeploy. Durable production history requires an explicitly provisioned persistent disk or managed database, plus backups and retention controls.
 - Add rate limiting, per-agent/provider spend limits, structured audit logging, PII minimization and robust failure recovery before wider exposure.
 - Provider adapters need integration tests against the selected models and their current API schemas.
 - Full browser/device and end-to-end deployment tests have not yet been completed.

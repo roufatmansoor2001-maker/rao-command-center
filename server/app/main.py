@@ -56,7 +56,11 @@ async def health():
             agent.value: providers[agent].provider_name if agent in providers else "not_configured"
             for agent in AgentId
         },
-        "authentication": "enabled" if os.getenv("RAO_API_TOKEN") else "development-only",
+        "authentication": (
+            "enabled" if os.getenv("RAO_API_TOKEN") else
+            "disabled_development" if os.getenv("RAO_ENV", "production").lower() == "development" else
+            "misconfigured"
+        ),
     }
 
 
@@ -88,6 +92,17 @@ async def _execute_background_run(request: RunRequest, run_id: str):
 
 @app.post("/v1/runs/start", dependencies=[Depends(require_api_key)])
 async def start_run(request: RunRequest, background_tasks: BackgroundTasks):
+    # Validate provider readiness before acknowledging a background job.
+    try:
+        orchestrator.validate_request(request)
+    except ProviderNotConfigured as exc:
+        raise HTTPException(status_code=503, detail={
+            "code": "provider_not_configured",
+            "message": str(exc),
+            "next_step": "Configure approved provider credentials as server-side environment secrets.",
+        }) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"code": "invalid_run", "message": str(exc)}) from exc
     run_id = str(uuid4())
     store.start_run(run_id, request.objective)
     background_tasks.add_task(_execute_background_run, request, run_id)

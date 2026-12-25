@@ -22,8 +22,8 @@ class AgentOrchestrator:
         self.max_agents_per_run = max_agents_per_run
         self.agent_index = {agent.id: agent for agent in AGENTS}
 
-    async def run(self, request: RunRequest, run_id: str | None = None, create_run: bool = True) -> RunResponse:
-        run_id = run_id or str(uuid4())
+    def validate_request(self, request: RunRequest) -> list[AgentId]:
+        """Resolve specialists and fail before creating a run if any provider is unavailable."""
         selected = request.agents or [
             AgentId.STRATEGOS, AgentId.PROFIT_HUNTER,
             AgentId.DEVILS_ADVOCATE, AgentId.SECURITY,
@@ -33,11 +33,16 @@ class AgentOrchestrator:
             selected.remove(AgentId.JARVIS)
         if len(selected) > self.max_agents_per_run:
             raise ValueError(f"Run limit is {self.max_agents_per_run} specialist agents.")
-        missing = [agent.value for agent in selected if agent not in self.providers]
         if not selected:
             raise ValueError("Select at least one specialist agent.")
+        missing = [agent.value for agent in selected if agent not in self.providers]
         if missing:
             raise ProviderNotConfigured("No approved provider configured for: " + ", ".join(missing))
+        return selected
+
+    async def run(self, request: RunRequest, run_id: str | None = None, create_run: bool = True) -> RunResponse:
+        run_id = run_id or str(uuid4())
+        selected = self.validate_request(request)
 
         events: list[AgentEvent] = []
         results: list[AgentResult] = []
