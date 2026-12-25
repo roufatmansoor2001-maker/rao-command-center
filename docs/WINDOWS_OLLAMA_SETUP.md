@@ -6,7 +6,7 @@ This is the zero-provider-fee route. It keeps model inference on the Windows PC;
 
 - GitHub Pages remains the user interface.
 - The Windows 11 PC runs the RAO backend and Ollama.
-- The iPhone reaches the PC only over a private Tailscale network.
+- The iPhone reaches the PC only over a private Tailscale network. The browser UI remains on GitHub Pages; Tailscale Serve must expose only the local RAO backend to the private tailnet.
 - Ollama listens on the PC loopback interface; it is never exposed directly to the public internet.
 - Do not point the Render service at `localhost:11434`: on Render, localhost means the Render container, not the Windows PC.
 - Do not use a public tunnel or open router/firewall ports for Ollama.
@@ -40,13 +40,16 @@ Use Tailscale Serve to publish the *RAO backend only* to the private tailnet ove
 
 ## Required configuration (local Windows backend only)
 
+The supplied `server/run-local-ollama.ps1` script configures these values in its own PowerShell process:
 - `RAO_ENV=production`
-- `RAO_API_TOKEN`: a long random secret stored only in the local backend environment.
-- `RAO_DASHBOARD_PASSWORD`: a separate strong dashboard password.
+- `RAO_API_TOKEN`: generated randomly and kept server-side; never printed.
+- `RAO_DASHBOARD_PASSWORD`: requested securely at startup (minimum 12 characters).
 - `RAO_ALLOWED_ORIGINS=https://roufatmansoor2001-maker.github.io`
-- `RAO_AGENT_PROVIDER_JARVIS=ollama`
+- `RAO_AGENT_PROVIDER_<AGENT>=ollama` for JARVIS and the six Council specialists.
 - `RAO_PROVIDER_OLLAMA_BASE_URL=http://127.0.0.1:11434/v1/chat/completions`
 - `RAO_PROVIDER_OLLAMA_MODEL=<the exact model name installed locally>`
+
+Do not replace these with `OPENAI_COMPATIBLE_*` variables; the script and provider router use the namespaced Ollama configuration above.
 
 Never put secrets in GitHub, the frontend, screenshots, or chat. Do not paste credentials into ChatGPT. Enter them directly on the Windows PC.
 
