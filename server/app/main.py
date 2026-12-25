@@ -29,6 +29,9 @@ for agent in AgentId:
             providers[agent] = adapter
 
 orchestrator = AgentOrchestrator(providers=providers, store=store, max_agents_per_run=6)
+_login_attempts: dict[str, list[float]] = {}
+_LOGIN_WINDOW_SECONDS = 600
+_LOGIN_MAX_ATTEMPTS = 5
 app = FastAPI(
     title="RAO JARVIS Agent Runtime",
     version="0.4.0",
@@ -65,16 +68,24 @@ async def dashboard_login(payload: DashboardLogin, request: Request, response: R
         raise HTTPException(status_code=503, detail="Dashboard login is not configured. Set RAO_DASHBOARD_PASSWORD and RAO_API_TOKEN on the server.")
     if not _allowed_origin(request.headers.get("origin")):
         raise HTTPException(status_code=403, detail="Untrusted browser origin.")
+    client_ip = request.client.host if request.client else "unknown"
+    now = time.monotonic()
+    recent = [stamp for stamp in _login_attempts.get(client_ip, []) if now - stamp < _LOGIN_WINDOW_SECONDS]
+    if len(recent) >= _LOGIN_MAX_ATTEMPTS:
+        raise HTTPException(status_code=429, detail="Too many login attempts. Try again in 10 minutes.")
     supplied = payload.password
     if not isinstance(supplied, str) or not secrets.compare_digest(supplied, expected_password):
+        recent.append(now)
+        _login_attempts[client_ip] = recent
         raise HTTPException(status_code=401, detail="Incorrect dashboard password.")
+    _login_attempts.pop(client_ip, None)
     expiry = str(int(time.time()) + 8 * 60 * 60)
     response.set_cookie(
         "rao_session", expiry + "." + _session_signature(expiry),
         max_age=8 * 60 * 60, httponly=True, secure=True,
         samesite="none", path="/",
     )
-    return {"authenticated": True, "expires_in": 28800, "session_token": expiry + "." + _session_signature(expiry)}
+    return {"authenticated": True, "expires_in": 28800}
 
 
 @app.post("/auth/logout")
@@ -207,7 +218,7 @@ async def chat(request: ChatRequest):
         context={"conversation": history, "language": "Greek unless the user writes in another language."},
     )
     try:
-        result = await provider.execute(task, "Personal executive assistant for RAO Logistics. Answer naturally, accurately, and in the user's language. Distinguish facts from assumptions. Never claim an external action was completed unless verified. Require explicit user approval before payments, transfers, messages, or binding actions.")
+        result = await provider.execute(task, "Personal assistant for the user. Keep private personal context separate from all company workspaces. Do not access, infer, or share RAO Logistics company data unless the user explicitly delegates a specific task to the RAO Council. Answer naturally, accurately, and in the user's language. Distinguish facts from assumptions. Never claim an external action was completed unless verified. Require explicit user approval before payments, transfers, messages, or binding actions.")
     except Exception as exc:
         raise HTTPException(status_code=502, detail={
             "code": "provider_request_failed",
