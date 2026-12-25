@@ -586,6 +586,25 @@ function commandLocal(raw){
   let t=s.split(/\s+/).slice(2).join(" ");if(!t)return "Δώσε περιγραφή.";
   state.approvals.unshift({id:uid(),text:t,status:"pending"});changed("Πρόταση μέσω JARVIS");return "Πρόσθεσα την πρόταση στην ουρά εγκρίσεων. Δεν εκτελέστηκε ενέργεια.";
  }
+ // Φυσική διατύπωση: δεν απαιτούνται προκαθορισμένες εντολές ή ακριβείς λέξεις.
+ if(/(?:εργασι|εκκρεμ|δουλει|task)/i.test(n) && /^(?:τι|ποιες|ποια|δειξε|βρες|εμφανισε|εχω|υπαρχουν|θυμισε μου)/.test(n))
+  return commandLocal("εργασίες");
+ const implicitTask=n.match(/^(?:μην ξεχασω να |να μην ξεχασω να |θυμισε μου να |βαλε στο προγραμμα να |πρεπει να |χρειαζεται να |εκκρεμει να )(.+)$/i);
+ if(implicitTask){
+  t=implicitTask[1].trim().replace(/[.!?]+$/,"");
+  if(t.length<2||t.length>500)return "Η περιγραφή της εργασίας πρέπει να είναι έως 500 χαρακτήρες.";
+  state.tasks.unshift({id:uid(),text:t,date:"",done:false});changed("Φυσική γλώσσα · νέα εργασία");return "Έγινε. Κατέγραψα την εργασία: "+t;
+ }
+ const implicitNote=n.match(/^(?:κρατα το |κρατησε αυτο |σημειωσε οτι |αποθηκευσε οτι |θυμησου οτι |θελω να θυμασαι οτι )(.+)$/i);
+ if(implicitNote){
+  t=implicitNote[1].trim();if(!t||t.length>10000)return "Η σημείωση είναι πολύ μεγάλη.";
+  state.notes.unshift({id:uid(),text:t});changed("Φυσική γλώσσα · νέα σημείωση");return "Το κράτησα στις σημειώσεις σου.";
+ }
+ const completeByText=n.match(/^(?:τελειωσα|ολοκληρωσα|εγινε|εκλεισα) (?:με )?(.+)$/i);
+ if(completeByText){
+  const q=completeByText[1].trim(),a=state.tasks.filter(x=>!x.done),found=a.find(x=>norm(x.text).includes(q)||q.includes(norm(x.text)));
+  if(found){found.done=true;changed("Φυσική γλώσσα · ολοκλήρωση εργασίας");return "Εντάξει, σημείωσα ως ολοκληρωμένη: "+found.text;}
+ }
  return null;
 }
 function englishRoute(raw){
@@ -721,28 +740,11 @@ function voiceTextAcceptable(text){
  let pairs=new Map();for(let i=1;i<words.length;i++){let p=words[i-1]+" "+words[i];pairs.set(p,(pairs.get(p)||0)+1)}
  return ![...pairs.values()].some(n=>n>=3&&n*2>=words.length);
 }
-function routeVoiceCommand(text){
- let s=text.trim().replace(/^(?:jarvis|τζ[άα]ρβις)[\s,.:!]+/iu,"").trim();
- let n=norm(s).replace(/[.!?;·]+$/g,"").trim();
- if(englishRoute(s))return s;
- if(/^(?:τι εχω να κανω|τι εκκρεμει|δειξε μου τις εργασιες|πες μου τις εργασιες|εργασιες μου|ανοιχτες υποχρεωσεις)$/.test(n))return "εργασίες";
- if(/^(?:τι ραντεβου εχω|δειξε μου τα ραντεβου|επερχομενα ραντεβου)$/.test(n))return "ραντεβού";
- if(/^(?:προσθεσε|βαλε|καταχωρησε|δημιουργησε)(?: μου)? (?:(?:μια) )?(?:(?:νεα) )?εργασια \S/.test(n))return s;
- if(/^(?:ολοκληρωσε|τελειωσε) (?:(?:την|τη) )?εργασια \d+$/.test(n))return s;
- if(/^(?:κρατησε|προσθεσε|σημειωσε)(?: μου)? (?:(?:μια) )?σημειωση \S/.test(n))return s;
- if(/^(?:δειξε|εμφανισε|ποιες ειναι) (?:τις |οι )?(?:ανοιχτες )?εργασιες(?: μου)?$/.test(n))return "εργασίες";
- if(/^(?:δειξε|εμφανισε) (?:τις )?σημειωσεις(?: μου)?$/.test(n))return "σημειώσεις";
- if(/^(?:δειξε|εμφανισε) (?:τα )?(?:ραντεβου|ημερολογιο)(?: μου)?$/.test(n))return "ραντεβού";
- if(["βοηθεια","help","τι μπορω να κανω","ενημερωση dot","πρωινη ενημερωση","dot","daily brief","τι θυμασαι","μνημη","εργασιες","tasks","ανοιχτες εργασιες","σημειωσεις","notes","ραντεβου","ημερολογιο","calendar","οικονομικα","rao","οικονομικα rao","κατασταση","status","κατασταση συστηματος"].includes(n))return n;
- if(/^(?:θυμησου|προσθεσε εργασια|νεα εργασια|add task|ολοκληρωσε εργασια|κρατησε σημειωση|προσθεσε σημειωση|αναζητησε|προτεινε ενεργεια|συμβουλιο|αναλυση)\s+\S/.test(n))return s;
- return null;
-}
+function routeVoiceCommand(text){return String(text||"").trim()}
 function deliverVoiceCommand(text){
- let command=routeVoiceCommand(text);
- if(command){$("voiceStatus").textContent="Αναγνωρίστηκε η εντολή.";return send(command)}
- if((model||deviceEngine)&&text.trim().split(/\s+/).length>=3)return send(text);
- $("voiceStatus").textContent="Δεν αναγνωρίστηκε εντολή.";
- reply(isEnglishText(text)?"I didn't catch a supported command. Try ‘show my tasks’ or ‘add task’ followed by a description.":"Δεν κατάλαβα την εντολή. Πες «δείξε τις εργασίες μου» ή «πρόσθεσε εργασία» και την περιγραφή.");
+ if(!text?.trim())return;
+ $("voiceStatus").textContent="Έλαβα το μήνυμά σου.";
+ return send(text.trim());
 }
 function wakeRemainder(text){
  let tokens=[...text.matchAll(/[\p{L}\p{N}]+/gu)];
