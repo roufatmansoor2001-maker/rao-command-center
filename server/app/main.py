@@ -14,7 +14,7 @@ from .orchestrator import AgentOrchestrator
 from .persistence import EventStore
 from .providers.base import ProviderNotConfigured
 from .providers.http_models import COMPATIBLE_PROVIDERS, HttpModelProvider
-from .schemas import AgentEvent, AgentId, AgentStatus, ChatRequest, RunRequest, RunResponse
+from .schemas import AgentEvent, AgentId, AgentStatus, AgentTask, ChatRequest, RunRequest, RunResponse
 
 store = EventStore()
 providers = {}
@@ -197,7 +197,7 @@ async def chat(request: ChatRequest):
             "next_step": "Configure RAO_AGENT_PROVIDER_JARVIS and its provider credentials as server-side environment secrets.",
         })
     history = [{"role": item.role, "content": item.content} for item in request.messages]
-    task = __import__("app.schemas", fromlist=["AgentTask"]).AgentTask(
+    task = AgentTask(
         run_id=str(uuid4()),
         agent_id=AgentId.JARVIS,
         objective=request.message,
