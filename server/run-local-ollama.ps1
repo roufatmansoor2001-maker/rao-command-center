@@ -55,7 +55,7 @@ $env:RAO_API_TOKEN = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToStrin
 $env:RAO_ENV = "production"
 $env:RAO_ALLOWED_ORIGINS = "https://roufatmansoor2001-maker.github.io"
 $securePassword = Read-Host "Create the private RAO dashboard password (12+ characters)" -AsSecureString
-$env:RAO_DASHBOARD_PASSWORD = [System.Net.NetworkCredential]::new("", $securePassword).Password
+$env:RAO_DASHBOARD_PASSWORD = ([System.Net.NetworkCredential]::new("", $securePassword)).Password
 if ($env:RAO_DASHBOARD_PASSWORD.Length -lt 12) {
     throw "Dashboard password must contain at least 12 characters. Rerun the script."
 }
