@@ -79,3 +79,12 @@ The system is not complete until a real local runtime passes microphone input, G
 - Latest branch commit at this update: `4cb6287bb09a2d2835bc74e91173da18801f7901`.
 - GitHub reports the PR branch as mergeable. CI for this latest commit was not yet returned by the workflow API; do not mark it as passed until a fresh run confirms it.
 - This privacy change means open-ended personal chat will not use the unconfigured Render service. Until local Ollama/device model is configured, JARVIS will only provide local rule-based responses and local commands.
+
+
+## Latest verification — 25 December 2026
+- Latest PR #20 head: `7eff748d312de3909c666bd485f9e11002a5bc14`.
+- GitHub Actions on that exact head: all four workflows completed successfully — backend tests, runtime tests, office UI checks, and runtime/frontend checks.
+- GitHub reports PR #20 open, draft, and mergeable. It is not merged.
+- Production `main` and Render were not changed.
+- Personal JARVIS no longer contains a Render chat fallback or browser-readable session token. Without a local model, open-ended chat remains limited to local rule-based responses.
+- The system is still not end-to-end complete: the local PC model has not been installed/tested in this session, and personal/company memory needs storage-level isolation plus device-level tests.
