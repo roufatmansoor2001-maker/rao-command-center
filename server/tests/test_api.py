@@ -114,8 +114,9 @@ def test_chat_is_honest_when_jarvis_provider_is_missing():
 
 
 
-def test_fish_audio_speech_reports_missing_server_key(monkeypatch):
-    monkeypatch.delenv("FISH_API_KEY", raising=False)
+def test_fish_audio_is_disabled_even_if_a_key_is_configured(monkeypatch):
+    # The zero-cost policy must prevent upstream calls regardless of environment.
+    monkeypatch.setenv("FISH_API_KEY", "test-key-must-never-be-used")
     response = client.post("/v1/speech", json={"text": "Καλησπέρα, είμαι ο JARVIS."})
     assert response.status_code == 503
-    assert response.json()["detail"]["code"] == "fish_audio_not_configured"
+    assert response.json()["detail"]["code"] == "paid_or_metered_tts_disabled"
