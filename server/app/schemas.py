@@ -1,10 +1,11 @@
 """Typed API contracts shared by the UI and provider adapters."""
+import json
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class AgentId(str, Enum):
@@ -77,8 +78,18 @@ class AgentEvent(BaseModel):
 
 class RunRequest(BaseModel):
     objective: str = Field(min_length=1, max_length=6000)
-    agents: list[AgentId] = Field(default_factory=list)
+    # Seven allows six specialists plus an optional explicit JARVIS selection.
+    agents: list[AgentId] = Field(default_factory=list, max_length=7)
     context: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("context")
+    @classmethod
+    def limit_context_size(cls, value: dict[str, Any]) -> dict[str, Any]:
+        """Bound caller-supplied context before it is handed to model providers."""
+        encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        if len(encoded) > 48_000:
+            raise ValueError("Request context must not exceed 48 KB.")
+        return value
 
 
 class RunResponse(BaseModel):
