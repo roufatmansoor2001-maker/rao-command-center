@@ -265,8 +265,12 @@ function speak(text,force=false){
   u.onstart=()=>core("Responding");
   u.onend=()=>core("Standby");
   u.onerror=()=>{$("voiceStatus").textContent="Η εκφώνηση συστήματος δεν ολοκληρώθηκε.";core("Error")};
-  synth.cancel();synth.resume?.();synth.speak(u);
-  $("voiceStatus").textContent=voice?"Φωνητική απάντηση ενεργή · "+voice.lang:"Χρήση της προεπιλεγμένης φωνής συστήματος · el-GR";
+  synth.cancel();synth.resume?.();
+  u.onstart=()=>{core("Responding");$("voiceStatus").textContent="Ο JARVIS μιλάει · "+(voice?.lang||u.lang)};
+  u.onend=()=>{core("Standby");$("voiceStatus").textContent="Η φωνητική απάντηση ολοκληρώθηκε."};
+  u.onerror=()=>{$("voiceStatus").textContent="Ο browser δεν επέτρεψε την εκφώνηση. Πάτησε «Άκουσε» ή «Δοκιμή φωνής».";core("Error")};
+  synth.speak(u);
+  $("voiceStatus").textContent=voice?"Έτοιμη φωνή · "+voice.lang:"Προεπιλεγμένη φωνή συστήματος · el-GR";
  }catch(e){$("voiceStatus").textContent="Η εκφώνηση απέτυχε. "+e.message;core("Error")}
 }
 function reply(s){bubble("JARVIS",s);core("Standby");speak(s)}
@@ -629,7 +633,7 @@ const VOICE_RUNTIME="rao-voice-runtime-v1",VOICE_MODEL="rao-voice-model-v1";
 const voiceAssets=["ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm"];
 const voiceFiles=["config.json","generation_config.json","preprocessor_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx"];
 const voiceUrl=f=>"https://huggingface.co/Xenova/whisper-tiny/resolve/main/"+f;
-let whisperReady=false,nativeSpeechReady=false,whisperWorker=null,whisperInit=null,voiceRecorder=null,voiceTimer,voiceBusy=false;
+let whisperReady=false,nativeSpeechReady=false,networkSpeechReady=false,networkSpeechConsent=false,whisperWorker=null,whisperInit=null,voiceRecorder=null,voiceTimer,voiceBusy=false;
 let voiceSequence=0;const voiceRequests=new Map();
 async function whisperCached(){
  if(!("caches" in globalThis))return false;
@@ -973,19 +977,29 @@ $("speakToggle").onclick=()=>{
  $("speakToggle").textContent="🔊 Φωνή "+(voiceOn?"on":"off")
 };
 async function speechAvailability(){
- if(!SpeechRecognition||typeof SpeechRecognition.available!=="function")return "unsupported";
- try{if(!("processLocally" in new SpeechRecognition()))return "unsupported";
-  return await SpeechRecognition.available({langs:["el-GR"],processLocally:true});
- }catch{return "unsupported"}
+ if(!SpeechRecognition)return "unsupported";
+ try{
+  const probe=new SpeechRecognition();
+  if(typeof SpeechRecognition.available==="function"&&("processLocally" in probe)){
+   const result=await SpeechRecognition.available({langs:["el-GR"],processLocally:true});
+   if(result==="available")return "local";
+   if(["downloadable","downloading"].includes(result))return result;
+  }
+  return "network";
+ }catch{return "network"}
 }
 async function initSpeech(){
  const availability=await speechAvailability();
- nativeSpeechReady=availability==="available";
+ nativeSpeechReady=availability==="local";
+ networkSpeechReady=availability==="network";
  await refreshWhisper();
  const whisperSupported=whisperReady&&!!globalThis.MediaRecorder&&!!navigator.mediaDevices?.getUserMedia;
- $("mic").disabled=!nativeSpeechReady&&!whisperSupported;
- $("installSpeech").hidden=!(["downloadable","downloading"].includes(availability)&&typeof SpeechRecognition?.install==="function");
- $("voiceStatus").textContent=nativeSpeechReady?"Τοπική ελληνική αναγνώριση διαθέσιμη. Πάτησε το μικρόφωνο.":whisperSupported?"Whisper offline διαθέσιμο. Πάτησε το μικρόφωνο για εγγραφή.":"Για τοπική αναγνώριση άνοιξε Συσκευή → Φωνή JARVIS → Εγκατάσταση offline φωνής.";
+ $("mic").disabled=!nativeSpeechReady&&!networkSpeechReady&&!whisperSupported;
+ $("installSpeech").hidden=!([ "downloadable","downloading"].includes(availability)&&typeof SpeechRecognition?.install==="function");
+ $("voiceStatus").textContent=nativeSpeechReady?"Τοπική ελληνική αναγνώριση διαθέσιμη. Πάτησε το μικρόφωνο.":
+  networkSpeechReady?"Η αναγνώριση μέσω υπηρεσίας browser είναι διαθέσιμη. Ο ήχος μπορεί να υποβληθεί σε επεξεργασία από τον πάροχο browser.":
+  whisperSupported?"Whisper offline διαθέσιμο. Πάτησε το μικρόφωνο για εγγραφή.":
+  "Δεν υπάρχει αναγνώριση ομιλίας στον browser. Εγκατάστησε Whisper offline από τις ρυθμίσεις φωνής.";
  updateTtsStatus();
 }
 $("installSpeech").onclick=async()=>{
@@ -995,16 +1009,36 @@ $("installSpeech").onclick=async()=>{
 };
 $("mic").onclick=async()=>{
  stopPiper();
+ if(recognition){try{recognition.stop()}catch{}return}
+ const availability=await speechAvailability();
+ if(availability==="local"||availability==="network"){
+  if(availability==="network"&&!networkSpeechConsent){
+   if(!confirm("Για να ακούει ο JARVIS, ο browser μπορεί να στείλει τον ήχο σε υπηρεσία αναγνώρισης ομιλίας. Συνέχεια;"))return;
+   networkSpeechConsent=true;
+  }
+  if(voiceOn&&globalThis.speechSynthesis){try{speechSynthesis.cancel();speechSynthesis.resume()}catch{}}
+  let r=new SpeechRecognition();recognition=r;
+  try{if("processLocally" in r)r.processLocally=availability==="local";
+   r.lang=$("voiceLanguage").value==="english"?"en-US":"el-GR";r.continuous=false;r.interimResults=true;
+   let finalText="";
+   r.onstart=()=>{core("Listening");$("mic").textContent="■";$("voiceStatus").textContent="Ακούω… μίλησε φυσικά, χωρίς συγκεκριμένη λέξη ενεργοποίησης."};
+   r.onresult=e=>{
+    let interim="";
+    for(let i=e.resultIndex;i<e.results.length;i++){
+     const phrase=e.results[i][0]?.transcript||"";
+     if(e.results[i].isFinal)finalText+=phrase+" ";else interim+=phrase;
+    }
+    $("voiceStatus").textContent=(availability==="network"?"Αναγνώριση μέσω browser · ":"Τοπική αναγνώριση · ")+(finalText+interim).trim();
+   };
+   r.onerror=e=>{$("voiceStatus").textContent="Το μικρόφωνο/η αναγνώριση απέτυχε: "+e.error;core("Error")};
+   r.onend=()=>{recognition=null;$("mic").textContent="🎙";if(finalText.trim())deliverVoiceCommand(finalText.trim());else if($("coreState").textContent==="Listening")core("Standby")};
+   r.start();
+  }catch(e){recognition=null;core("Error");$("voiceStatus").textContent="Αδυναμία έναρξης αναγνώρισης: "+e.message}
+  return;
+ }
  if(whisperReady){await recordWhisper();return}
- if(recognition){recognition.stop();return}
- if(await speechAvailability()!=="available"){await initSpeech();return}
- if(voiceOn&&globalThis.speechSynthesis)speechSynthesis.cancel();
- let r=new SpeechRecognition();r.processLocally=true;recognition=r;r.lang=$("voiceLanguage").value==="english"?"en-US":"el-GR";r.continuous=false;r.interimResults=false;
- r.onstart=()=>{core("Listening");$("mic").textContent="■";$("voiceStatus").textContent="Ακούω τοπικά…"};
- r.onresult=e=>{let s=e.results[0][0].transcript;if(!voiceTextAcceptable(s)){$("voiceStatus").textContent="Δεν αναγνωρίστηκε καθαρή ομιλία. Δοκίμασε ξανά.";return}deliverVoiceCommand(s)};
- r.onerror=e=>{$("voiceStatus").textContent="Η φωνή δεν είναι διαθέσιμη · "+e.error;core("Error")};
- r.onend=()=>{recognition=null;$("mic").textContent="🎙";if($("coreState").textContent==="Listening")core("Standby")};
- try{r.start()}catch(e){recognition=null;core("Error");$("voiceStatus").textContent="Αδυναμία ενεργοποίησης μικροφώνου."}
+ await initSpeech();
+ $("voiceStatus").textContent="Δεν υπάρχει διαθέσιμη αναγνώριση στον browser. Πήγαινε Συσκευή → Φωνή JARVIS και εγκατάστησε το Whisper offline.";
 };
 $("export").onclick=()=>{
  let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=el("a");
