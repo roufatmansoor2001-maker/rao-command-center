@@ -88,3 +88,15 @@ The system is not complete until a real local runtime passes microphone input, G
 - Production `main` and Render were not changed.
 - Personal JARVIS no longer contains a Render chat fallback or browser-readable session token. Without a local model, open-ended chat remains limited to local rule-based responses.
 - The system is still not end-to-end complete: the local PC model has not been installed/tested in this session, and personal/company memory needs storage-level isolation plus device-level tests.
+
+
+## Explicit RAO Council handoff guard — CI verified
+- Added a server-side Pydantic validation guard: Council requests must begin with the exact Greek delegation phrase and include task details.
+- Added matching UI guard in the runtime bridge.
+- Added API tests for missing phrase and phrase-only requests; updated orchestrator test fixtures.
+- First CI attempt caught five test failures (one assertion wording mismatch and four fixtures lacking the phrase). Corrected both causes.
+- Latest verified head: `8e6e53ee7619bf1069cdc034f40a5a5fbc96897c`.
+- All four GitHub Actions workflows passed on that exact head: `RAO backend tests`, `RAO runtime tests`, `RAO office UI checks`, `RAO runtime and frontend checks`.
+- PR #20 remains open, draft, mergeable, and unmerged.
+- No production deploy, merge, or paid provider activation was performed.
+- Actual local PC/Ollama installation and iPhone microphone-to-Greek-response end-to-end testing remain unverified. The code includes a local Whisper installation path and local/browser speech components, but repository CI does not prove they work on the user's device.
