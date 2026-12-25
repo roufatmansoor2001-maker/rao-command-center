@@ -31,7 +31,7 @@ def test_roster_preserves_existing_agent_names():
 def test_run_does_not_fake_an_answer_without_provider():
     response = client.post(
         "/v1/runs",
-        json={"objective": "Review a proposed fleet partnership"},
+        json={"objective": "Πάρ’ το στο Rao Command Center και ετοίμασέ το: Review a proposed fleet partnership"},
     )
     assert response.status_code == 503
     detail = response.json()["detail"]
@@ -42,7 +42,7 @@ def test_run_does_not_fake_an_answer_without_provider():
 def test_background_run_refuses_to_queue_when_provider_is_missing():
     response = client.post(
         "/v1/runs/start",
-        json={"objective": "Check a test operation", "agents": ["STRATEGOS"]},
+        json={"objective": "Πάρ’ το στο Rao Command Center και ετοίμασέ το: Check a test operation", "agents": ["STRATEGOS"]},
     )
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "provider_not_configured"
@@ -59,7 +59,7 @@ def test_health_does_not_mislabel_production_auth_as_development(monkeypatch):
 def test_run_rejects_context_larger_than_48_kb():
     response = client.post(
         "/v1/runs",
-        json={"objective": "Validate bounded input", "context": {"payload": "x" * 49_000}},
+        json={"objective": "Πάρ’ το στο Rao Command Center και ετοίμασέ το: Validate bounded input", "context": {"payload": "x" * 49_000}},
     )
     assert response.status_code == 422
 
@@ -68,7 +68,7 @@ def test_run_rejects_more_than_seven_agent_ids():
     response = client.post(
         "/v1/runs",
         json={
-            "objective": "Validate agent selection",
+            "objective": "Πάρ’ το στο Rao Command Center και ετοίμασέ το: Validate agent selection",
             "agents": ["JARVIS", "STRATEGOS", "DEVILS_ADVOCATE", "TAX_EATER",
                        "MONEY_MANAGER", "PROFIT_HUNTER", "SECURITY", "JARVIS"],
         },
@@ -146,3 +146,22 @@ def test_personal_jarvis_never_falls_back_to_render_or_browser_session_token():
     assert "rao-ai-lab.onrender.com" not in frontend
     assert "remoteJarvisChat" not in frontend
     assert "session_token" not in frontend
+
+
+
+def test_council_rejects_task_without_explicit_handoff_phrase():
+    response = client.post(
+        "/v1/runs",
+        json={"objective": "Analyze this personal conversation", "agents": ["STRATEGOS"]},
+    )
+    assert response.status_code == 422
+    assert "explicit RAO Council handoff phrase" in response.text
+
+
+def test_council_rejects_handoff_phrase_without_task_details():
+    response = client.post(
+        "/v1/runs",
+        json={"objective": "Πάρ’ το στο Rao Command Center και ετοίμασέ το", "agents": ["STRATEGOS"]},
+    )
+    assert response.status_code == 422
+    assert "Add the task details" in response.text
