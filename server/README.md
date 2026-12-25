@@ -27,6 +27,14 @@ RAO_ENV=development uvicorn app.main:app --reload
 
 Open `http://127.0.0.1:8000/health` and `http://127.0.0.1:8000/docs`.
 
+## Current deployment status (2026-12-25)
+
+- The backend is deployed at `https://rao-ai-lab.onrender.com`; `/health` has returned HTTP 200 after the latest deployment.
+- The frontend runtime bridge defaults to this backend and only sends the bearer token to this exact HTTPS origin.
+- The provider registry is deployed, but no model provider is currently configured in the Render environment. The health endpoint therefore reports `not_configured` for every agent. Real model calls and inter-agent handoffs are not yet active.
+- Configure only provider credentials that are legitimately available to the account owner, after checking age eligibility, current terms, privacy, quotas and costs. Never put keys in the frontend or GitHub.
+- The uploaded Claude ZIP is not part of the production runtime. Its separate FastAPI router duplicates the existing Anthropic adapter, introduces a second token system and an in-memory spend counter that resets on restart. Do not install it alongside the current provider router. Claude support already exists through the shared provider adapter; the ZIP is retained only as an unintegrated reference.
+
 ## Independent provider configuration
 
 Set the provider for each agent with `RAO_AGENT_PROVIDER_<AGENT>`. For compatible providers, use the matching `RAO_PROVIDER_<PROVIDER>_MODEL`, `RAO_PROVIDER_<PROVIDER>_BASE_URL`, and `RAO_PROVIDER_<PROVIDER>_API_KEY` server-side variables.
@@ -91,5 +99,3 @@ For Google Gemini, Anthropic, and OpenAI, use their provider-specific `*_API_KEY
 - Full browser/device and end-to-end deployment tests have not yet been completed.
 - No payment, messaging, phone call, publishing or other external action is implemented. Human approval remains mandatory for any future consequential action.
 
-
-Provider routing update is isolated on `feat/multi-provider-router` pending automated CI verification and review; no production deployment or credentials are included.
