@@ -87,11 +87,12 @@ def test_dashboard_login_issues_short_lived_session(monkeypatch):
         json={"password": "test-dashboard-password"},
     )
     assert response.status_code == 200
-    token = response.json()["session_token"]
-    assert token and "." in token
+    assert response.json() == {"authenticated": True, "expires_in": 28800}
+    assert "session_token" not in response.json()
     protected = client.get(
         "/v1/agents",
-        headers={"Authorization": f"Bearer {token}", "Origin": origin},
+        headers={"Origin": origin},
+        cookies=response.cookies,
     )
     assert protected.status_code == 200
 
@@ -120,3 +121,17 @@ def test_fish_audio_is_disabled_even_if_a_key_is_configured(monkeypatch):
     response = client.post("/v1/speech", json={"text": "Καλησπέρα, είμαι ο JARVIS."})
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "paid_or_metered_tts_disabled"
+
+
+def test_dashboard_login_rate_limits_repeated_failures(monkeypatch):
+    from app import main
+    main._login_attempts.clear()
+    monkeypatch.setenv("RAO_API_TOKEN", "test-master-secret")
+    monkeypatch.setenv("RAO_DASHBOARD_PASSWORD", "test-dashboard-password")
+    origin = "https://roufatmansoor2001-maker.github.io"
+    for _ in range(5):
+        response = client.post("/auth/login", headers={"Origin": origin}, json={"password": "wrong"})
+        assert response.status_code == 401
+    blocked = client.post("/auth/login", headers={"Origin": origin}, json={"password": "test-dashboard-password"})
+    assert blocked.status_code == 429
+    main._login_attempts.clear()
