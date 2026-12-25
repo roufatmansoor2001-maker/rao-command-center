@@ -14,7 +14,7 @@ from .orchestrator import AgentOrchestrator
 from .persistence import EventStore
 from .providers.base import ProviderNotConfigured
 from .providers.http_models import COMPATIBLE_PROVIDERS, HttpModelProvider
-from .schemas import AgentEvent, AgentId, AgentStatus, AgentTask, ChatRequest, RunRequest, RunResponse
+from .schemas import AgentEvent, AgentId, AgentStatus, AgentTask, ChatRequest, DashboardLogin, RunRequest, RunResponse
 
 store = EventStore()
 providers = {}
@@ -56,14 +56,14 @@ def _valid_session(value: str | None) -> bool:
 
 
 @app.post("/auth/login")
-async def dashboard_login(payload: dict, request: Request, response: Response):
+async def dashboard_login(payload: DashboardLogin, request: Request, response: Response):
     expected_password = os.getenv("RAO_DASHBOARD_PASSWORD", "")
     api_secret = os.getenv("RAO_API_TOKEN", "")
     if not expected_password or not api_secret:
         raise HTTPException(status_code=503, detail="Dashboard login is not configured. Set RAO_DASHBOARD_PASSWORD and RAO_API_TOKEN on the server.")
     if not _allowed_origin(request.headers.get("origin")):
         raise HTTPException(status_code=403, detail="Untrusted browser origin.")
-    supplied = payload.get("password", "")
+    supplied = payload.password
     if not isinstance(supplied, str) or not secrets.compare_digest(supplied, expected_password):
         raise HTTPException(status_code=401, detail="Incorrect dashboard password.")
     expiry = str(int(time.time()) + 8 * 60 * 60)
