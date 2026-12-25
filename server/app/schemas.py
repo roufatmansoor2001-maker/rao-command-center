@@ -111,3 +111,7 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     messages: list[ChatMessage] = Field(default_factory=list, max_length=24)
+
+
+class DashboardLogin(BaseModel):
+    password: str = Field(min_length=1, max_length=256)
