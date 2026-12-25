@@ -222,8 +222,10 @@ async function refreshPiper(){
   piperEnReady=!!(await c.match(piperKey("piper-en.onnx")))&&!!(await c.match(piperKey("piper-en.json")))&&
    (await Promise.all(piperRuntime.map(p=>runtime.match(piperKey(p))))).every(Boolean);
  }catch{piperReady=false;piperEnReady=false}
- $("testTtsEn").disabled=!piperEnReady;
- $("testTts").disabled=!piperReady;$("removeTts").disabled=!piperReady;updateTtsStatus();
+ const systemVoices=globalThis.speechSynthesis?.getVoices?.()||[];
+ $("testTtsEn").disabled=!(piperEnReady||systemVoices.some(v=>/^en(?:-|_)/i.test(v.lang)));
+ $("testTts").disabled=!(piperReady||systemVoices.some(v=>/^el(?:-|_)/i.test(v.lang))||!!globalThis.speechSynthesis);
+ $("removeTts").disabled=!piperReady;updateTtsStatus();
 }
 function askPiper(type,text,language="el"){
  if(!piperWorker){
