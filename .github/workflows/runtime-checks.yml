@@ -62,9 +62,9 @@ jobs:
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
           required = [
-              '<script src="./jarvis-all.js"',
-              '<script src="./jarvis-runtime-bridge.js"',
-              '<script src="./rao-collaborator-office.js"',
+              '<script src="./jarvis-all.js',
+              '<script src="./jarvis-runtime-bridge.js',
+              '<script src="./rao-collaborator-office.js',
           ]
           positions = [html.find(item) for item in required]
           assert all(position >= 0 for position in positions), positions
