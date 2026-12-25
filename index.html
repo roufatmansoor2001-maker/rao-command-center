@@ -53,7 +53,7 @@ main{padding:clamp(16px,3vw,42px);min-width:0}.top{display:flex;align-items:cent
  <section id="home" class="view">
   <div class="hero" id="hero" data-state="Standby">
    <div class="hero-copy"><div class="eyebrow">JARVIS · Master Core</div><h1>Στη διάθεσή σου.</h1><p>Προσωπικός βοηθός για την καθημερινότητα, τη δουλειά και τη RAO Logistics.</p><span class="pill"><span class="dot"></span><span id="coreState">Standby</span></span></div>
-   <button class="corewrap core-control" id="coreControl" type="button" aria-label="Ενεργοποίηση φωνητικής συνομιλίας JARVIS" aria-pressed="false"><svg id="core" viewBox="0 0 320 320" aria-hidden="true"></svg><span class="core-caption" id="coreCaption">JARVIS CORE · Άγγιξε για ομιλία</span></button>
+   <button class="corewrap core-control" id="coreControl" type="button" aria-label="Ενεργοποίηση φωνητικής συνομιλίας JARVIS" aria-pressed="false"><svg id="core" viewBox="0 0 320 320" aria-hidden="true"></svg><span class="core-caption" id="coreCaption">JARVIS CORE · Άγγιξε και μίλησε</span></button>
   </div>
   <div class="panel desk"><div class="sectionhead"><div><div class="eyebrow">Command desk</div><h2>Μίλησε στον JARVIS</h2></div></div>
    <div class="chat" id="chat" aria-live="polite"></div>
@@ -887,9 +887,15 @@ async function startWake(tapToTalk=false){
 $("wakeToggle").onclick=()=>startWake(false);
 $("coreControl").onclick=()=>{
  let c=$("coreControl");c.classList.add("touched");setTimeout(()=>c.classList.remove("touched"),350);
- if(!wakeActive){startWake(true);return}
- if(wakeMode==="command"){if(wakeRecorder?.state==="recording")wakeRecorder.stop();return}
- wakeTapRequested=true;if(wakeRecorder?.state==="recording")wakeRecorder.stop();
+ // The main core is push-to-talk: use the same one-shot microphone path as the mic button.
+ // This avoids requiring a wake phrase and supports native browser recognition or local Whisper.
+ if(wakeActive){stopWake("Η συνεχής ακρόαση σταμάτησε.");return}
+ const mic=$("mic");
+ if(!mic||mic.disabled){
+  $("voiceStatus").textContent="Η φωνή δεν είναι έτοιμη. Άνοιξε Συσκευή → Φωνή JARVIS και εγκατάστησε το Whisper offline.";
+  go("settings");return;
+ }
+ mic.click();
 };
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&wakeActive)stopWake("Η ακρόαση σταμάτησε όταν έκλεισε η προβολή.")});
 window.addEventListener("pagehide",()=>{if(wakeActive)stopWake()});
