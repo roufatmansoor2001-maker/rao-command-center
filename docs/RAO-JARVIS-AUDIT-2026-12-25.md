@@ -69,3 +69,13 @@ The system is not complete until a real local runtime passes microphone input, G
 - Corrected the test client to use an HTTPS base URL in commit `faad111102854a0fcab136ee4a4f68c0fd404084`.
 - The PR now points to that commit and is mergeable according to GitHub metadata. A new workflow run/status for the corrected head was not yet returned at the time of this update, so the fix is not marked CI-verified.
 - The previous backend run reported 31 passed and 1 failed before the test-harness correction.
+
+
+## Personal-data routing correction — 25 December 2026
+- The main `index.html` client (not the decorative `personal.html` landing page) contained the Render fallback and browser-held session token. Both were removed from the actual main client.
+- Personal JARVIS now uses the configured local browser/device model path; if no local model is available it falls back to local rule-based analysis instead of transmitting the user's free-form prompt to Render.
+- Added a backend regression test to assert that the Personal JARVIS frontend has no Render chat fallback or browser-readable session token.
+- Expanded backend CI path filters to include `index.html`, `personal.html` and `jarvis-runtime-bridge.js`.
+- Latest branch commit at this update: `4cb6287bb09a2d2835bc74e91173da18801f7901`.
+- GitHub reports the PR branch as mergeable. CI for this latest commit was not yet returned by the workflow API; do not mark it as passed until a fresh run confirms it.
+- This privacy change means open-ended personal chat will not use the unconfigured Render service. Until local Ollama/device model is configured, JARVIS will only provide local rule-based responses and local commands.
