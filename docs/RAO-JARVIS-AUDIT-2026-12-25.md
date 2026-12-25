@@ -45,3 +45,20 @@
 
 ## Release gate
 The system is not complete until a real local runtime passes microphone input, Greek speech recognition, model response, Greek speech output, memory isolation, auth and no-network/no-paid-fallback tests on the target devices.
+
+
+## Remediation PR #20 — 25 December 2026
+- Opened draft PR #20: https://github.com/roufatmansoor2001-maker/rao-command-center/pull/20
+- Removed the browser-readable session token from the login response; the frontend bridge now uses the HttpOnly cookie with credentialed requests.
+- Added per-IP throttling after five failed login attempts in a ten-minute window.
+- Replaced the Personal JARVIS system prompt with personal-first context separation and explicit user delegation before any RAO Council access.
+- Added a test for login throttling and updated the cookie-only login test.
+- Current PR head: `72611f7da45a999d9c69530467b8c7371b87a219`.
+- CI workflow runs for this new head were not yet visible at the time of this update. Do not mark the new changes as tested until CI finishes.
+- PR #20 is draft and unmerged. Production is unchanged.
+
+## Remaining non-code release gates
+- Personal page microphone remains deliberately disabled; do not enable it until an actual supported speech-recognition and local-TTS pipeline is wired and tested on the target iPhone.
+- Local Ollama is not installed or verified on the user's PC in this session.
+- Personal/company memory separation needs storage-level enforcement and dedicated tests; prompt wording alone is not a security boundary.
+- No full offline runtime or iPhone end-to-end test has been performed.
