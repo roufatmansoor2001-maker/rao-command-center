@@ -1,8 +1,8 @@
-const CACHE = "rao-shell-v3-13";
+const CACHE = "rao-shell-v3-14";
 const VOICE_RUNTIME = "rao-voice-runtime-v1";
 const TTS_RUNTIME = "rao-tts-runtime-v1";
 const BASE = new URL("./", self.registration.scope);
-const ASSETS = ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "webllm.js", "voice-worker-v3.js", "piper-worker-v3.js", "jarvis-all.js?v=20261225-2", "jarvis-agent-constellation.js?v=20261225-2", "jarvis-runtime-bridge.js?v=20261225-2", "rao-collaborator-office.js?v=20261225-2"];
+const ASSETS = ["index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "webllm.js", "voice-worker-v3.js", "piper-worker-v3.js", "jarvis-all.js?v=20261225-3", "jarvis-agent-constellation.js?v=20261225-3", "jarvis-runtime-bridge.js?v=20261225-3", "rao-collaborator-office.js?v=20261225-3"];
 const leases = new Map();
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(p => new Request(new URL(p, BASE).href, {cache:"reload"})))).then(() => self.skipWaiting()));
