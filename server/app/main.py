@@ -72,7 +72,7 @@ async def dashboard_login(payload: DashboardLogin, request: Request, response: R
         max_age=8 * 60 * 60, httponly=True, secure=True,
         samesite="none", path="/",
     )
-    return {"authenticated": True, "expires_in": 28800}
+    return {"authenticated": True, "expires_in": 28800, "session_token": expiry + "." + _session_signature(expiry)}
 
 
 @app.post("/auth/logout")
@@ -92,11 +92,12 @@ async def require_api_key(
         return
     supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
     bearer_ok = bool(supplied and secrets.compare_digest(supplied, expected))
+    session_bearer_ok = _valid_session(supplied)
     cookie_ok = _valid_session(request.cookies.get("rao_session"))
-    if cookie_ok and request.method not in {"GET", "HEAD", "OPTIONS"}:
+    if (cookie_ok or session_bearer_ok) and request.method not in {"GET", "HEAD", "OPTIONS"}:
         if not _allowed_origin(request.headers.get("origin")):
             raise HTTPException(status_code=403, detail="Untrusted browser origin.")
-    if not (bearer_ok or cookie_ok):
+    if not (bearer_ok or session_bearer_ok or cookie_ok):
         raise HTTPException(status_code=401, detail="Authentication required. Sign in to the RAO dashboard.")
 
 
