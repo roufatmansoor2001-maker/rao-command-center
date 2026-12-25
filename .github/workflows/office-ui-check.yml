@@ -29,3 +29,15 @@ jobs:
         run: node --check rao-collaborator-office.js
       - name: Verify the interface is loaded
         run: grep -Fq 'rao-collaborator-office.js?v=' index.html
+      - name: Check inline application JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>', html)
+          inline = [script for script in scripts if script.strip()]
+          assert inline, "No inline application script found"
+          Path("/tmp/rao-inline.js").write_text("\\n".join(inline), encoding="utf-8")
+          PY
+          node --check /tmp/rao-inline.js
