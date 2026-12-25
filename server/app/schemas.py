@@ -115,3 +115,8 @@ class ChatRequest(BaseModel):
 
 class DashboardLogin(BaseModel):
     password: str = Field(min_length=1, max_length=256)
+
+
+class SpeechRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    reference_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,128}$")
