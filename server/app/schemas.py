@@ -5,7 +5,7 @@ from enum import Enum
 from typing import Any
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class AgentId(str, Enum):
@@ -81,6 +81,15 @@ class RunRequest(BaseModel):
     # Seven allows six specialists plus an optional explicit JARVIS selection.
     agents: list[AgentId] = Field(default_factory=list, max_length=7)
     context: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def require_explicit_rao_council_handoff(self):
+        phrase = "Πάρ’ το στο Rao Command Center και ετοίμασέ το"
+        if not self.objective.strip().startswith(phrase):
+            raise ValueError("RAO Council requires the explicit handoff phrase: " + phrase)
+        if len(self.objective.strip()) <= len(phrase):
+            raise ValueError("Add the task details after the explicit RAO Council handoff phrase.")
+        return self
 
     @field_validator("context")
     @classmethod
