@@ -111,3 +111,11 @@ def test_chat_is_honest_when_jarvis_provider_is_missing():
     response = client.post("/v1/chat", json={"message": "Καλησπέρα"})
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "jarvis_provider_not_configured"
+
+
+
+def test_fish_audio_speech_reports_missing_server_key(monkeypatch):
+    monkeypatch.delenv("FISH_API_KEY", raising=False)
+    response = client.post("/v1/speech", json={"text": "Καλησπέρα, είμαι ο JARVIS."})
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "fish_audio_not_configured"
