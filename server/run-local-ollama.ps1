@@ -42,26 +42,30 @@ if (-not (Test-Path $VenvPython)) {
 & $VenvPython -m pip install -e "$ServerDir[dev]"
 
 # All seven RAO agents use the same local model by default.
-$env:RAO_AGENT_PROVIDER_JARVIS = "openai_compatible"
-$env:RAO_AGENT_PROVIDER_STRATEGOS = "openai_compatible"
-$env:RAO_AGENT_PROVIDER_DEVILS_ADVOCATE = "openai_compatible"
-$env:RAO_AGENT_PROVIDER_TAX_EATER = "openai_compatible"
-$env:RAO_AGENT_PROVIDER_MONEY_MANAGER = "openai_compatible"
-$env:RAO_AGENT_PROVIDER_PROFIT_HUNTER = "openai_compatible"
-$env:RAO_AGENT_PROVIDER_SECURITY = "openai_compatible"
-$env:OPENAI_COMPATIBLE_BASE_URL = "http://127.0.0.1:11434/v1/chat/completions"
-$env:OPENAI_COMPATIBLE_MODEL = $Model
-$env:OPENAI_COMPATIBLE_API_KEY = ""
+$env:RAO_AGENT_PROVIDER_JARVIS = "ollama"
+$env:RAO_AGENT_PROVIDER_STRATEGOS = "ollama"
+$env:RAO_AGENT_PROVIDER_DEVILS_ADVOCATE = "ollama"
+$env:RAO_AGENT_PROVIDER_TAX_EATER = "ollama"
+$env:RAO_AGENT_PROVIDER_MONEY_MANAGER = "ollama"
+$env:RAO_AGENT_PROVIDER_PROFIT_HUNTER = "ollama"
+$env:RAO_AGENT_PROVIDER_SECURITY = "ollama"
+$env:RAO_PROVIDER_OLLAMA_BASE_URL = "http://127.0.0.1:11434/v1/chat/completions"
+$env:RAO_PROVIDER_OLLAMA_MODEL = $Model
 $env:RAO_API_TOKEN = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
-$env:RAO_ENV = "development"
-$env:RAO_ALLOWED_ORIGINS = "https://roufatmansoor2001-maker.github.io,http://localhost:8000,http://127.0.0.1:8000"
+$env:RAO_ENV = "production"
+$env:RAO_ALLOWED_ORIGINS = "https://roufatmansoor2001-maker.github.io"
+$securePassword = Read-Host "Create the private RAO dashboard password (12+ characters)" -AsSecureString
+$env:RAO_DASHBOARD_PASSWORD = ([System.Net.NetworkCredential]::new("", $securePassword)).Password
+if ($env:RAO_DASHBOARD_PASSWORD.Length -lt 12) {
+    throw "Dashboard password must contain at least 12 characters. Rerun the script."
+}
 
 Write-Host ""
 Write-Host "Local model: $Model" -ForegroundColor Green
 Write-Host "Backend: http://127.0.0.1:$Port" -ForegroundColor Green
 Write-Host "Health:   http://127.0.0.1:$Port/health"
-Write-Host "Open the RAO Command Center, set backend URL to http://127.0.0.1:$Port, and paste this session token:"
-Write-Host $env:RAO_API_TOKEN -ForegroundColor Yellow
+Write-Host "Open the RAO Command Center and sign in with the dashboard password you just created."
+Write-Host "The API token remains private in this PowerShell process and is never printed." -ForegroundColor Green
 Write-Host ""
 Write-Host "Keep this window open while using the local AI Lab. Press Ctrl+C to stop it."
 Push-Location $ServerDir

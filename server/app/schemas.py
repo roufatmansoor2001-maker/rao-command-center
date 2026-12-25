@@ -5,7 +5,7 @@ from enum import Enum
 from typing import Any
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class AgentId(str, Enum):
@@ -82,6 +82,15 @@ class RunRequest(BaseModel):
     agents: list[AgentId] = Field(default_factory=list, max_length=7)
     context: dict[str, Any] = Field(default_factory=dict)
 
+    @model_validator(mode="after")
+    def require_explicit_rao_council_handoff(self):
+        phrase = "Πάρ’ το στο Rao Command Center και ετοίμασέ το"
+        if not self.objective.strip().startswith(phrase):
+            raise ValueError("RAO Council requires the explicit handoff phrase: " + phrase)
+        if len(self.objective.strip()) <= len(phrase):
+            raise ValueError("Add the task details after the explicit RAO Council handoff phrase.")
+        return self
+
     @field_validator("context")
     @classmethod
     def limit_context_size(cls, value: dict[str, Any]) -> dict[str, Any]:
@@ -100,3 +109,23 @@ class RunResponse(BaseModel):
     results: list[AgentResult] = Field(default_factory=list)
     synthesis: str | None = None
     messages: list[AgentMessage] = Field(default_factory=list)
+
+
+
+class ChatMessage(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    messages: list[ChatMessage] = Field(default_factory=list, max_length=24)
+
+
+class DashboardLogin(BaseModel):
+    password: str = Field(min_length=1, max_length=256)
+
+
+class SpeechRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    reference_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,128}$")

@@ -249,7 +249,7 @@ async function speakPiper(text){
   source.onended=()=>{if(piperSource===source){piperSource=null;piperSpeaking=false;setCoreMeter(wakeAnalyser);core("Standby")}};core("Responding");source.start();
  }catch(e){if(generation===piperGeneration){piperSpeaking=false;$("voiceStatus").textContent="Εκφώνηση απέτυχε. "+e.message;core("Error")}}
 }
-function speak(text,force=false){
+async function speak(text,force=false){
  if(!voiceOn&&!force)return;
  const english=isEnglishText(text);
  if(english?piperEnReady:piperReady){speakPiper(text);return}
@@ -641,10 +641,10 @@ async function send(raw){
    if(norm(s).startsWith("συμβουλιο ")){answer=await teamAnalysis(s.split(/\s+/).slice(1).join(" "))}
    else if(norm(s).startsWith("αναλυση ")){answer=await modelAnswer("JARVIS",s.split(/\s+/).slice(1).join(" "))}
    else if(model||deviceEngine){answer=await modelAnswer("JARVIS",s)}
-   else answer=isEnglishText(s)?"I heard you. Local tasks, notes, appointments and finance records work with natural phrasing. Open-ended conversation needs a real AI provider configured on the secure server.":"Σε άκουσα. Μπορώ ήδη να διαχειριστώ τοπικές εργασίες, σημειώσεις, ραντεβού και οικονομικές εγγραφές με φυσικές φράσεις. Για ελεύθερη συζήτηση και σύνθετη ανάλυση χρειάζεται να ενεργοποιηθεί πραγματικός AI provider στον ασφαλή server.";
+   else answer=await modelAnswer("JARVIS",s);
   }
   reply(answer);
- }catch(e){core("Error");bubble("JARVIS","Η επεξεργασία απέτυχε. "+e.message)}
+ }catch(e){const message="Δεν μπόρεσα να ολοκληρώσω το αίτημα. "+(e?.message||"Άγνωστο σφάλμα.");core("Error");reply(message)}
  finally{busy=false}
 }
 form("commandForm",()=>send($("command").value));
@@ -980,6 +980,7 @@ $("speakToggle").onclick=()=>{
  if(!voiceOn){stopPiper();globalThis.speechSynthesis?.cancel()}
  $("speakToggle").textContent="🔊 Φωνή "+(voiceOn?"on":"off")
 };
+
 async function speechAvailability(){
  if(!SpeechRecognition)return "unsupported";
  try{
