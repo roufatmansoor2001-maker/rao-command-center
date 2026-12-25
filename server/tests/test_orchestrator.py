@@ -17,7 +17,7 @@ class FakeProvider:
 async def test_dispatches_real_tasks_to_selected_adapters():
     provider = FakeProvider()
     orchestrator = AgentOrchestrator({AgentId.STRATEGOS: provider, AgentId.SECURITY: provider})
-    response = await orchestrator.run(RunRequest(objective="Review the rollout",
+    response = await orchestrator.run(RunRequest(objective="Πάρ’ το στο Rao Command Center και ετοίμασέ το: Review the rollout",
         agents=[AgentId.STRATEGOS, AgentId.SECURITY]))
     assert response.status == "awaiting_jarvis_synthesis"
     assert response.assigned_agents == [AgentId.STRATEGOS, AgentId.SECURITY]
@@ -28,7 +28,7 @@ async def test_dispatches_real_tasks_to_selected_adapters():
 @pytest.mark.asyncio
 async def test_missing_adapter_blocks_instead_of_faking():
     with pytest.raises(ProviderNotConfigured):
-        await AgentOrchestrator().run(RunRequest(objective="Analyse the plan", agents=[AgentId.TAX_EATER]))
+        await AgentOrchestrator().run(RunRequest(objective="Πάρ’ το στο Rao Command Center και ετοίμασέ το: Analyse the plan", agents=[AgentId.TAX_EATER]))
 
 
 @pytest.mark.asyncio
@@ -46,7 +46,7 @@ async def test_sequential_agents_receive_persisted_handoffs_and_jarvis_synthesiz
 
     response = await orchestrator.run(
         RunRequest(
-            objective="Assess the RAO rollout",
+            objective="Πάρ’ το στο Rao Command Center και ετοίμασέ το: Assess the RAO rollout",
             agents=[AgentId.STRATEGOS, AgentId.SECURITY],
         ),
         run_id="handoff-run",
@@ -82,7 +82,7 @@ async def test_provider_failure_marks_run_error_and_identifies_failing_agent(tmp
 
     with pytest.raises(RuntimeError):
         await orchestrator.run(
-            RunRequest(objective="Test failure handling", agents=[AgentId.STRATEGOS]),
+            RunRequest(objective="Πάρ’ το στο Rao Command Center και ετοίμασέ το: Test failure handling", agents=[AgentId.STRATEGOS]),
             run_id="test-run-failure",
         )
 
