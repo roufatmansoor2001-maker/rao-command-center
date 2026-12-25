@@ -62,3 +62,10 @@ The system is not complete until a real local runtime passes microphone input, G
 - Local Ollama is not installed or verified on the user's PC in this session.
 - Personal/company memory separation needs storage-level enforcement and dedicated tests; prompt wording alone is not a security boundary.
 - No full offline runtime or iPhone end-to-end test has been performed.
+
+
+## CI follow-up — 25 December 2026
+- First PR #20 backend CI run exposed a test-harness issue: the test client used HTTP while the production session cookie is Secure.
+- Corrected the test client to use an HTTPS base URL in commit `faad111102854a0fcab136ee4a4f68c0fd404084`.
+- The PR now points to that commit and is mergeable according to GitHub metadata. A new workflow run/status for the corrected head was not yet returned at the time of this update, so the fix is not marked CI-verified.
+- The previous backend run reported 31 passed and 1 failed before the test-harness correction.
