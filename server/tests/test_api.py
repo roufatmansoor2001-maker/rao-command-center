@@ -135,3 +135,14 @@ def test_dashboard_login_rate_limits_repeated_failures(monkeypatch):
     blocked = client.post("/auth/login", headers={"Origin": origin}, json={"password": "test-dashboard-password"})
     assert blocked.status_code == 429
     main._login_attempts.clear()
+
+
+
+def test_personal_jarvis_never_falls_back_to_render_or_browser_session_token():
+    from pathlib import Path
+
+    repository_root = Path(__file__).resolve().parents[2]
+    frontend = (repository_root / "index.html").read_text(encoding="utf-8")
+    assert "rao-ai-lab.onrender.com" not in frontend
+    assert "remoteJarvisChat" not in frontend
+    assert "session_token" not in frontend
