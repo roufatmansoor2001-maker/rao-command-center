@@ -155,7 +155,7 @@ def test_council_rejects_task_without_explicit_handoff_phrase():
         json={"objective": "Analyze this personal conversation", "agents": ["STRATEGOS"]},
     )
     assert response.status_code == 422
-    assert "explicit RAO Council handoff phrase" in response.text
+    assert "RAO Council requires the explicit handoff phrase" in response.text
 
 
 def test_council_rejects_handoff_phrase_without_task_details():
