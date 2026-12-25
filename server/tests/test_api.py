@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-client = TestClient(app)
+client = TestClient(app, base_url="https://testserver")
 
 
 def test_health_is_explicit_about_unconfigured_providers():
