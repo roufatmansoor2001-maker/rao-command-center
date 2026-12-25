@@ -669,7 +669,7 @@ async function send(raw){
    else answer=await remoteJarvisChat(s);
   }
   reply(answer);
- }catch(e){core("Error");bubble("JARVIS","Η επεξεργασία απέτυχε. "+e.message)}
+ }catch(e){const message="Δεν μπόρεσα να ολοκληρώσω το αίτημα. "+(e?.message||"Άγνωστο σφάλμα.");core("Error");reply(message)}
  finally{busy=false}
 }
 form("commandForm",()=>send($("command").value));
