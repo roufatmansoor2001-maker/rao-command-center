@@ -620,7 +620,7 @@ async function send(raw){
    if(norm(s).startsWith("συμβουλιο ")){answer=await teamAnalysis(s.split(/\s+/).slice(1).join(" "))}
    else if(norm(s).startsWith("αναλυση ")){answer=await modelAnswer("JARVIS",s.split(/\s+/).slice(1).join(" "))}
    else if(model||deviceEngine){answer=await modelAnswer("JARVIS",s)}
-   else answer=isEnglishText(s)?"Free-form analysis needs a local model in Device settings. Say ‘help’ for supported commands.":"Για ελεύθερη ανάλυση χρειάζεται τοπικό μοντέλο στις Ρυθμίσεις. Πες «βοήθεια» για τις διαθέσιμες εντολές.";
+   else answer=isEnglishText(s)?"I heard you. Local tasks, notes, appointments and finance records work with natural phrasing. Open-ended conversation needs a real AI provider configured on the secure server.":"Σε άκουσα. Μπορώ ήδη να διαχειριστώ τοπικές εργασίες, σημειώσεις, ραντεβού και οικονομικές εγγραφές με φυσικές φράσεις. Για ελεύθερη συζήτηση και σύνθετη ανάλυση χρειάζεται να ενεργοποιηθεί πραγματικός AI provider στον ασφαλή server.";
   }
   reply(answer);
  }catch(e){core("Error");bubble("JARVIS","Η επεξεργασία απέτυχε. "+e.message)}
@@ -1065,9 +1065,9 @@ function init(){
 }
 init();
 </script>
- <script src="./jarvis-all.js?v=20261225-2" defer></script>
- <script src="./jarvis-agent-constellation.js?v=20261225-2" defer></script>
- <script src="./jarvis-runtime-bridge.js?v=20261225-2" defer></script>
- <script src="./rao-collaborator-office.js?v=20261225-2" defer></script>
+ <script src="./jarvis-all.js?v=20261225-3" defer></script>
+ <script src="./jarvis-agent-constellation.js?v=20261225-3" defer></script>
+ <script src="./jarvis-runtime-bridge.js?v=20261225-3" defer></script>
+ <script src="./rao-collaborator-office.js?v=20261225-3" defer></script>
 </body>
 </html>
