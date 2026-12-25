@@ -74,3 +74,49 @@ def test_run_rejects_more_than_seven_agent_ids():
         },
     )
     assert response.status_code == 422
+
+
+
+def test_dashboard_login_issues_short_lived_session(monkeypatch):
+    monkeypatch.setenv("RAO_API_TOKEN", "test-master-secret")
+    monkeypatch.setenv("RAO_DASHBOARD_PASSWORD", "test-dashboard-password")
+    origin = "https://roufatmansoor2001-maker.github.io"
+    response = client.post(
+        "/auth/login",
+        headers={"Origin": origin},
+        json={"password": "test-dashboard-password"},
+    )
+    assert response.status_code == 200
+    token = response.json()["session_token"]
+    assert token and "." in token
+    protected = client.get(
+        "/v1/agents",
+        headers={"Authorization": f"Bearer {token}", "Origin": origin},
+    )
+    assert protected.status_code == 200
+
+
+def test_dashboard_login_rejects_untrusted_origin(monkeypatch):
+    monkeypatch.setenv("RAO_API_TOKEN", "test-master-secret")
+    monkeypatch.setenv("RAO_DASHBOARD_PASSWORD", "test-dashboard-password")
+    response = client.post(
+        "/auth/login",
+        headers={"Origin": "https://evil.example"},
+        json={"password": "test-dashboard-password"},
+    )
+    assert response.status_code == 403
+
+
+def test_chat_is_honest_when_jarvis_provider_is_missing():
+    response = client.post("/v1/chat", json={"message": "Καλησπέρα"})
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "jarvis_provider_not_configured"
+
+
+
+def test_fish_audio_is_disabled_even_if_a_key_is_configured(monkeypatch):
+    # The zero-cost policy must prevent upstream calls regardless of environment.
+    monkeypatch.setenv("FISH_API_KEY", "test-key-must-never-be-used")
+    response = client.post("/v1/speech", json={"text": "Καλησπέρα, είμαι ο JARVIS."})
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "paid_or_metered_tts_disabled"

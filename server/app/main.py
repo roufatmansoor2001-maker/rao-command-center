@@ -1,9 +1,14 @@
 """FastAPI entry point for the RAO JARVIS runtime."""
+import hashlib
+import hmac
 import os
 import secrets
+
+import httpx
+import time
 from uuid import uuid4
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from .agents import AGENTS
@@ -11,7 +16,7 @@ from .orchestrator import AgentOrchestrator
 from .persistence import EventStore
 from .providers.base import ProviderNotConfigured
 from .providers.http_models import COMPATIBLE_PROVIDERS, HttpModelProvider
-from .schemas import AgentEvent, AgentId, AgentStatus, RunRequest, RunResponse
+from .schemas import AgentEvent, AgentId, AgentStatus, AgentTask, ChatRequest, DashboardLogin, RunRequest, RunResponse, SpeechRequest
 
 store = EventStore()
 providers = {}
@@ -31,19 +36,71 @@ app = FastAPI(
 )
 
 _allowed_origins = [x.strip() for x in os.getenv("RAO_ALLOWED_ORIGINS", "https://roufatmansoor2001-maker.github.io,http://localhost:8000,http://127.0.0.1:8000").split(",") if x.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=_allowed_origins, allow_credentials=False, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=_allowed_origins, allow_credentials=True, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
 
 
-async def require_api_key(authorization: str | None = Header(default=None)):
+def _allowed_origin(origin: str | None) -> bool:
+    return bool(origin and origin in _allowed_origins)
+
+
+def _session_signature(expiry: str) -> str:
+    secret = os.getenv("RAO_API_TOKEN", "")
+    return hmac.new(secret.encode(), expiry.encode(), hashlib.sha256).hexdigest()
+
+
+def _valid_session(value: str | None) -> bool:
+    if not value or "." not in value or not os.getenv("RAO_API_TOKEN"):
+        return False
+    expiry, signature = value.split(".", 1)
+    if not expiry.isdigit() or int(expiry) < int(time.time()):
+        return False
+    return secrets.compare_digest(signature, _session_signature(expiry))
+
+
+@app.post("/auth/login")
+async def dashboard_login(payload: DashboardLogin, request: Request, response: Response):
+    expected_password = os.getenv("RAO_DASHBOARD_PASSWORD", "")
+    api_secret = os.getenv("RAO_API_TOKEN", "")
+    if not expected_password or not api_secret:
+        raise HTTPException(status_code=503, detail="Dashboard login is not configured. Set RAO_DASHBOARD_PASSWORD and RAO_API_TOKEN on the server.")
+    if not _allowed_origin(request.headers.get("origin")):
+        raise HTTPException(status_code=403, detail="Untrusted browser origin.")
+    supplied = payload.password
+    if not isinstance(supplied, str) or not secrets.compare_digest(supplied, expected_password):
+        raise HTTPException(status_code=401, detail="Incorrect dashboard password.")
+    expiry = str(int(time.time()) + 8 * 60 * 60)
+    response.set_cookie(
+        "rao_session", expiry + "." + _session_signature(expiry),
+        max_age=8 * 60 * 60, httponly=True, secure=True,
+        samesite="none", path="/",
+    )
+    return {"authenticated": True, "expires_in": 28800, "session_token": expiry + "." + _session_signature(expiry)}
+
+
+@app.post("/auth/logout")
+async def dashboard_logout(response: Response):
+    response.delete_cookie("rao_session", path="/", secure=True, httponly=True, samesite="none")
+    return {"authenticated": False}
+
+
+async def require_api_key(
+    request: Request,
+    authorization: str | None = Header(default=None),
+):
     expected = os.getenv("RAO_API_TOKEN")
     if not expected:
-        # Development mode only. Production deployment must set RAO_API_TOKEN.
         if os.getenv("RAO_ENV", "production").lower() != "development":
             raise HTTPException(status_code=503, detail="RAO_API_TOKEN is required in production.")
         return
     supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
-    if not secrets.compare_digest(supplied, expected):
-        raise HTTPException(status_code=401, detail="Invalid or missing bearer token.")
+    bearer_ok = bool(supplied and secrets.compare_digest(supplied, expected))
+    session_bearer_ok = _valid_session(supplied)
+    cookie_ok = _valid_session(request.cookies.get("rao_session"))
+    if (cookie_ok or session_bearer_ok) and request.method not in {"GET", "HEAD", "OPTIONS"}:
+        if not _allowed_origin(request.headers.get("origin")):
+            raise HTTPException(status_code=403, detail="Untrusted browser origin.")
+    if not (bearer_ok or session_bearer_ok or cookie_ok):
+        raise HTTPException(status_code=401, detail="Authentication required. Sign in to the RAO dashboard.")
 
 
 @app.get("/health")
@@ -129,3 +186,42 @@ async def get_run(run_id: str):
     if not data:
         raise HTTPException(status_code=404, detail="Run not found.")
     return data
+
+
+
+
+@app.post("/v1/chat", dependencies=[Depends(require_api_key)])
+async def chat(request: ChatRequest):
+    provider = providers.get(AgentId.JARVIS)
+    if not provider:
+        raise HTTPException(status_code=503, detail={
+            "code": "jarvis_provider_not_configured",
+            "message": "JARVIS has no active model provider.",
+            "next_step": "Configure RAO_AGENT_PROVIDER_JARVIS and its provider credentials as server-side environment secrets.",
+        })
+    history = [{"role": item.role, "content": item.content} for item in request.messages]
+    task = AgentTask(
+        run_id=str(uuid4()),
+        agent_id=AgentId.JARVIS,
+        objective=request.message,
+        context={"conversation": history, "language": "Greek unless the user writes in another language."},
+    )
+    try:
+        result = await provider.execute(task, "Personal executive assistant for RAO Logistics. Answer naturally, accurately, and in the user's language. Distinguish facts from assumptions. Never claim an external action was completed unless verified. Require explicit user approval before payments, transfers, messages, or binding actions.")
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail={
+            "code": "provider_request_failed",
+            "message": "The configured AI provider did not return a valid response.",
+            "diagnostic": type(exc).__name__,
+        }) from exc
+    return {"answer": result.summary, "agent": "JARVIS", "provider": provider.provider_name}
+
+
+@app.post("/v1/speech", dependencies=[Depends(require_api_key)])
+async def fish_audio_speech(request: SpeechRequest):
+    # Cost guard: cloud TTS is deliberately disabled for the zero-cost deployment.
+    # Never contact Fish Audio, even if an API key is accidentally configured.
+    raise HTTPException(status_code=503, detail={
+        "code": "paid_or_metered_tts_disabled",
+        "message": "Cloud speech providers are disabled to prevent unexpected charges. Use local Piper or browser speech.",
+    })

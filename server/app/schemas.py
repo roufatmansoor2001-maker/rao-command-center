@@ -100,3 +100,23 @@ class RunResponse(BaseModel):
     results: list[AgentResult] = Field(default_factory=list)
     synthesis: str | None = None
     messages: list[AgentMessage] = Field(default_factory=list)
+
+
+
+class ChatMessage(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    messages: list[ChatMessage] = Field(default_factory=list, max_length=24)
+
+
+class DashboardLogin(BaseModel):
+    password: str = Field(min_length=1, max_length=256)
+
+
+class SpeechRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    reference_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,128}$")

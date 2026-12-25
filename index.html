@@ -249,7 +249,7 @@ async function speakPiper(text){
   source.onended=()=>{if(piperSource===source){piperSource=null;piperSpeaking=false;setCoreMeter(wakeAnalyser);core("Standby")}};core("Responding");source.start();
  }catch(e){if(generation===piperGeneration){piperSpeaking=false;$("voiceStatus").textContent="Εκφώνηση απέτυχε. "+e.message;core("Error")}}
 }
-function speak(text,force=false){
+async function speak(text,force=false){
  if(!voiceOn&&!force)return;
  const english=isEnglishText(text);
  if(english?piperEnReady:piperReady){speakPiper(text);return}
@@ -631,6 +631,31 @@ function englishLocal(raw){
  if(confirmations[kind])return answer?.startsWith("Πρόσθεσα")||answer?.startsWith("Ολοκληρώθηκε")||answer?.startsWith("Αποθήκευσα")||answer?.startsWith("Το αποθήκευσα")?confirmations[kind]:"I couldn't complete that command. Check the task number or description.";
  return answer;
 }
+const RAO_API="https://rao-ai-lab.onrender.com";
+const jarvisHistory=[];let raoSessionToken="";
+async function remoteJarvisChat(message){
+ const request=()=>fetch(RAO_API+"/v1/chat",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json",...(raoSessionToken?{Authorization:"Bearer "+raoSessionToken}:{})},body:JSON.stringify({message,messages:jarvisHistory.slice(-12)})});
+ let response=await request();
+ if(response.status===401){
+  const password=prompt("Σύνδεση RAO JARVIS · Κωδικός πίνακα ελέγχου");
+  if(password===null)throw Error("Η σύνδεση ακυρώθηκε.");
+  const login=await fetch(RAO_API+"/auth/login",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});
+  const loginData=await login.json().catch(()=>({}));
+  if(!login.ok)throw Error(loginData.detail||"Η σύνδεση απέτυχε. Έλεγξε τη ρύθμιση πρόσβασης στον server.");
+  raoSessionToken=loginData.session_token||"";
+  response=await request();
+ }
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok){
+  const detail=typeof data.detail==="string"?data.detail:(data.detail?.message||data.detail?.code||"Άγνωστο σφάλμα server.");
+  throw Error(detail);
+ }
+ const answer=String(data.answer||"").trim();
+ if(!answer)throw Error("Ο server επέστρεψε κενή απάντηση.");
+ jarvisHistory.push({role:"user",content:message},{role:"assistant",content:answer});
+ if(jarvisHistory.length>24)jarvisHistory.splice(0,jarvisHistory.length-24);
+ return answer;
+}
 async function send(raw){
  let s=raw.trim();if(!s||busy)return;busy=true;bubble("Εσύ",s);core("Processing");$("command").value="";
  try{
@@ -641,10 +666,10 @@ async function send(raw){
    if(norm(s).startsWith("συμβουλιο ")){answer=await teamAnalysis(s.split(/\s+/).slice(1).join(" "))}
    else if(norm(s).startsWith("αναλυση ")){answer=await modelAnswer("JARVIS",s.split(/\s+/).slice(1).join(" "))}
    else if(model||deviceEngine){answer=await modelAnswer("JARVIS",s)}
-   else answer=isEnglishText(s)?"I heard you. Local tasks, notes, appointments and finance records work with natural phrasing. Open-ended conversation needs a real AI provider configured on the secure server.":"Σε άκουσα. Μπορώ ήδη να διαχειριστώ τοπικές εργασίες, σημειώσεις, ραντεβού και οικονομικές εγγραφές με φυσικές φράσεις. Για ελεύθερη συζήτηση και σύνθετη ανάλυση χρειάζεται να ενεργοποιηθεί πραγματικός AI provider στον ασφαλή server.";
+   else answer=await remoteJarvisChat(s);
   }
   reply(answer);
- }catch(e){core("Error");bubble("JARVIS","Η επεξεργασία απέτυχε. "+e.message)}
+ }catch(e){const message="Δεν μπόρεσα να ολοκληρώσω το αίτημα. "+(e?.message||"Άγνωστο σφάλμα.");core("Error");reply(message)}
  finally{busy=false}
 }
 form("commandForm",()=>send($("command").value));
@@ -980,6 +1005,7 @@ $("speakToggle").onclick=()=>{
  if(!voiceOn){stopPiper();globalThis.speechSynthesis?.cancel()}
  $("speakToggle").textContent="🔊 Φωνή "+(voiceOn?"on":"off")
 };
+
 async function speechAvailability(){
  if(!SpeechRecognition)return "unsupported";
  try{
