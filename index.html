@@ -59,10 +59,10 @@ main{padding:clamp(16px,3vw,42px);min-width:0}.top{display:flex;align-items:cent
    <div class="chat" id="chat" aria-live="polite"></div>
    <form id="commandForm" class="row" autocomplete="off"><label for="command" style="flex-basis:100%;margin:0">Γράψε στον JARVIS</label><input class="grow" id="command" aria-label="Μήνυμα προς JARVIS" placeholder="Γράψε μήνυμα ή ζήτησε εργασία…" maxlength="4000" required><button class="primary" type="submit">Αποστολή</button></form><div class="statusline" id="chatStatus" aria-live="polite">Η γραπτή συνομιλία είναι διαθέσιμη για τοπικές εντολές. Για ελεύθερες απαντήσεις απαιτείται ενεργός AI provider.</div>
    <button type="button" id="mic" aria-label="Ενεργοποίηση μικροφώνου">🎙 Μικρόφωνο</button>
-   <div class="row"><button id="speakToggle" type="button">🔊 Φωνή off</button><button id="fishAudioToggle" type="button" aria-pressed="false">🐟 Fish Audio · off</button><button id="wakeToggle" type="button" aria-pressed="false">🎙 JARVIS wake up · off</button><button id="installSpeech" type="button" hidden>Εγκατάσταση ελληνικής φωνής</button><button id="help" type="button">Βοήθεια</button></div>
+   <div class="row"><button id="speakToggle" type="button">🔊 Φωνή off</button><button id="wakeToggle" type="button" aria-pressed="false">🎙 JARVIS wake up · off</button><button id="installSpeech" type="button" hidden>Εγκατάσταση ελληνικής φωνής</button><button id="help" type="button">Βοήθεια</button></div>
    <div class="row"><label for="voiceLanguage">Γλώσσα αναγνώρισης / Speech language</label><select id="voiceLanguage"><option value="auto">Αυτόματα / Auto · Ελληνικά + English</option><option value="greek">Ελληνικά</option><option value="english">English</option></select></div>
    <div class="statusline" id="wakeStatus" aria-live="polite">Η φωνητική ενεργοποίηση είναι κλειστή.</div>
-   <div class="statusline" id="voiceStatus">Η φωνή εξαρτάται από τον browser και την άδεια μικροφώνου.</div><div class="statusline" id="fishAudioStatus">Fish Audio: προαιρετική ελληνική εκφώνηση μέσω ασφαλούς server. Απαιτείται FISH_API_KEY στις ιδιωτικές ρυθμίσεις Render.</div>
+   <div class="statusline" id="voiceStatus">Η φωνή εξαρτάται από τον browser και την άδεια μικροφώνου.</div>
   </div>
   <div class="section panel"><div class="sectionhead"><div><div class="eyebrow">JARVIS Dot</div><h2>Πρωινή εικόνα και προτεραιότητες</h2></div><button data-go="dot">Άνοιγμα Dot</button></div><div id="homeBrief" class="statusline"></div></div>
   <div class="section"><div class="sectionhead"><h2>Η εικόνα σου</h2><button data-go="work">Workbench</button></div><div class="grid metrics" id="overview"></div></div>
@@ -251,7 +251,6 @@ async function speakPiper(text){
 }
 async function speak(text,force=false){
  if(!voiceOn&&!force)return;
- if(fishAudioOn&&await speakFishAudio(text))return;
  const english=isEnglishText(text);
  if(english?piperEnReady:piperReady){speakPiper(text);return}
  const synth=globalThis.speechSynthesis,Utterance=globalThis.SpeechSynthesisUtterance;
@@ -633,39 +632,7 @@ function englishLocal(raw){
  return answer;
 }
 const RAO_API="https://rao-ai-lab.onrender.com";
-const jarvisHistory=[];let raoSessionToken="",fishAudioOn=false,fishAudioPlayer=null,fishAudioObjectUrl=null;
-async function speakFishAudio(text){
- if(!fishAudioOn)return false;
- try{
-  const request=()=>fetch(RAO_API+"/v1/speech",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json",...(raoSessionToken?{Authorization:"Bearer "+raoSessionToken}:{})},body:JSON.stringify({text:String(text).slice(0,4000)})});
-  let response=await request();
-  if(response.status===401){
-   const password=prompt("Σύνδεση RAO JARVIS · Κωδικός πίνακα ελέγχου");
-   if(password===null)throw Error("Η σύνδεση ακυρώθηκε.");
-   const login=await fetch(RAO_API+"/auth/login",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});
-   const loginData=await login.json().catch(()=>({}));
-   if(!login.ok)throw Error(loginData.detail||"Η σύνδεση απέτυχε.");
-   raoSessionToken=loginData.session_token||"";response=await request();
-  }
-  if(!response.ok){
-   const data=await response.json().catch(()=>({}));
-   const detail=data.detail||{};
-   if(detail.code==="fish_audio_not_configured"){
-    fishAudioOn=false;$("fishAudioToggle").textContent="🐟 Fish Audio · off";$("fishAudioToggle").setAttribute("aria-pressed","false");
-    $("fishAudioStatus").textContent="Δεν έχει προστεθεί FISH_API_KEY στο Render. Χρησιμοποιείται η τοπική εφεδρική φωνή.";
-   }else $("fishAudioStatus").textContent="Fish Audio προσωρινά μη διαθέσιμο · χρησιμοποιείται εφεδρική φωνή.";
-   throw Error(typeof detail==="string"?detail:(detail.message||"HTTP "+response.status));
-  }
-  const blob=await response.blob();if(!blob.size)throw Error("Κενό αρχείο ήχου.");
-  if(fishAudioPlayer){fishAudioPlayer.pause();fishAudioPlayer=null;}
-  if(fishAudioObjectUrl)URL.revokeObjectURL(fishAudioObjectUrl);
-  fishAudioObjectUrl=URL.createObjectURL(blob);fishAudioPlayer=new Audio(fishAudioObjectUrl);
-  fishAudioPlayer.onended=()=>{if(fishAudioObjectUrl)URL.revokeObjectURL(fishAudioObjectUrl);fishAudioObjectUrl=null;fishAudioPlayer=null;core("Standby");};
-  fishAudioPlayer.onerror=()=>{if(fishAudioObjectUrl)URL.revokeObjectURL(fishAudioObjectUrl);fishAudioObjectUrl=null;fishAudioPlayer=null;core("Error");};
-  await fishAudioPlayer.play();core("Responding");$("fishAudioStatus").textContent="Ο JARVIS μιλάει μέσω Fish Audio.";
-  return true;
- }catch(e){if(fishAudioOn)$("fishAudioStatus").textContent="Fish Audio: "+e.message+" · εφεδρική φωνή ενεργή.";return false;}
-}
+const jarvisHistory=[];let raoSessionToken="";
 async function remoteJarvisChat(message){
  const request=()=>fetch(RAO_API+"/v1/chat",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json",...(raoSessionToken?{Authorization:"Bearer "+raoSessionToken}:{})},body:JSON.stringify({message,messages:jarvisHistory.slice(-12)})});
  let response=await request();
@@ -1032,18 +999,13 @@ $("removeTts").onclick=async()=>{
  await Promise.all([caches.delete("rao-tts-model-v1"),caches.delete("rao-tts-runtime-v1")]);await refreshPiper();
 };
 $("speakToggle").onclick=()=>{
- if(!voiceOn&&!fishAudioOn&&!piperReady&&!piperEnReady&&!localGreekVoice()){toast("Άνοιξε Συσκευή → Εγκατάσταση ελληνικής εκφώνησης.");return}
+ if(!voiceOn&&!piperReady&&!piperEnReady&&!localGreekVoice()){toast("Άνοιξε Συσκευή → Εγκατάσταση ελληνικής εκφώνησης.");return}
  voiceOn=!voiceOn;
  if(voiceOn&&(piperReady||piperEnReady)){let C=globalThis.AudioContext||globalThis.webkitAudioContext;if(C){piperAudio ||= new C();piperAudio.resume().catch(()=>{})}}
- if(!voiceOn){stopPiper();fishAudioPlayer?.pause();globalThis.speechSynthesis?.cancel()}
+ if(!voiceOn){stopPiper();globalThis.speechSynthesis?.cancel()}
  $("speakToggle").textContent="🔊 Φωνή "+(voiceOn?"on":"off")
 };
-$("fishAudioToggle").onclick=()=>{
- fishAudioOn=!fishAudioOn;
- if(fishAudioOn){voiceOn=true;$("speakToggle").textContent="🔊 Φωνή on";$("fishAudioStatus").textContent="Fish Audio επιλεγμένο · θα χρησιμοποιηθεί όταν το FISH_API_KEY έχει ρυθμιστεί στον server."}
- else{fishAudioPlayer?.pause();if(fishAudioObjectUrl)URL.revokeObjectURL(fishAudioObjectUrl);fishAudioPlayer=null;fishAudioObjectUrl=null;$("fishAudioStatus").textContent="Fish Audio απενεργοποιημένο · διαθέσιμη η τοπική φωνή."}
- $("fishAudioToggle").textContent="🐟 Fish Audio · "+(fishAudioOn?"on":"off");$("fishAudioToggle").setAttribute("aria-pressed",String(fishAudioOn));
-};
+
 async function speechAvailability(){
  if(!SpeechRecognition)return "unsupported";
  try{
